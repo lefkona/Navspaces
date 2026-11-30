@@ -16,7 +16,7 @@ A public home for Navspaces at **lefkona.com/navspaces**, in the look of lefkona
 
 - No download hosting yet, no release work.
 - No change to the app or its in-app manual.
-- No change to the existing lefkona.com home page (see "Calls made").
+- No change to the lefkona.com home page: its Apps section already has a Navspaces card linking to `/navspaces` (added 30 Nov 2026).
 
 ## Anti-goals
 
@@ -54,7 +54,7 @@ Files added to `lefkona/website`:
 
 **Product page, top to bottom:**
 
-1. Hero: app icon, "Navspaces", the README's one-line pitch, two actions: a disabled-looking "Download for Mac: coming soon" (not a link) and "Source code on GitHub". A line under it: "For macOS 26 and 27."
+1. Hero: app icon, "Navspaces", the pitch from the home page's Navspaces card ("Switch macOS Spaces across all your displays with one click, right from the menu bar."), two actions: a disabled-looking "Download for Mac: coming soon" (not a link) and "Source code on GitHub". A line under it: "For macOS 26 and 27."
 2. The menu bar picture (`quick-start-menu-bar.svg`), large.
 3. What it does, four short points with pictures where they exist: one tile per logical space; one click switches every display (`quick-start-click.svg`); rest on a tile to see its apps (`quick-start-hover.svg`); a floating bar when macOS hides the item.
 4. Private by design: no network access, no third-party code, no auto-update, one permission (Accessibility, only to press your own Switch to Desktop shortcuts), open source.
@@ -67,11 +67,10 @@ Files added to `lefkona/website`:
 
 ## Calls made (correct any)
 
-- The lefkona.com home page stays as it is; adding a link to Navspaces there is a separate, later decision.
 - The footer doesn't repeat the company register details (they're still placeholders on the home page); it links back to lefkona.com instead.
 - The app icon is shown on the product page; the browser tab uses the Lefkona favicon.
 - The web manual is updated by hand when the app's manual changes; the website README says how.
-- Delivered as a pull request into `main` of `lefkona/website`, previewed locally first. Merging publishes it.
+- Delivered as a pull request into `main` of `lefkona/website`, previewed locally first. Merging publishes it. The site is also edited from other sessions, so the work starts from a fresh clone and is synced with `main` again just before the pull request.
 
 ## Left to the builder
 
