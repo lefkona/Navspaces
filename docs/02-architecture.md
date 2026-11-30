@@ -1,17 +1,24 @@
 # 2. Technology and architecture
 
+This chapter explains how Navspaces is built and why it is built that way. It first walks through the options that were weighed for each hard problem, then shows how the chosen pieces fit together, follows the main flows through the code, and ends with a map of every file. Read it before changing the code: most of the design follows from the priorities in [01-requirements.md](01-requirements.md), and the reasons recorded here explain choices that might otherwise look arbitrary.
+
 ## 2.1 Options considered
+
+An app like Navspaces has to solve three problems that macOS doesn't solve for it: finding out which Spaces exist, switching between them, and showing them somewhere the user can always see. This section looks at each problem in turn, compares the available options, and records which one was chosen and why the others were rejected. It finishes with the language, build and dependency choices.
 
 ### How the app gets the list of Spaces
 
-| Option | Verdict |
-|---|---|
-| Public API | **None exists.** macOS has no public API that lists Spaces. |
-| `CGSCopyManagedDisplaySpaces` (private, in SkyLight, re-exported by CoreGraphics), plus `CGSGetActiveSpace` to know which display you are using | **Chosen.** Read-only, returns every display with its Spaces and its current Space. Used by many Spaces tools (Spaceman, yabai, Amethyst, Hammerspoon) for over 10 years, and works on macOS 26 and 27. Risk: Apple could change it; mitigated by defensive parsing and a clear "can't read Spaces" warning instead of a crash. |
-| `CGSCopySpacesForWindows` (private, read-only) with the public window list (`CGWindowListCopyWindowInfo`), for the hover icons (F10) | **Chosen.** macOS has no public way to ask which Space a window is on. Only window numbers and owning processes are used; titles would need Screen Recording and are never read. Lives in `SpaceAppsReader.swift` only. Alternative considered: remember the apps seen on each Space while it was showing (public only, but stale). |
-| Screen-scraping Mission Control / Accessibility tree of the Dock | Fragile, slow, needs more permissions. Rejected. |
+**No public API exists for this.** macOS offers no public way to list Spaces, so the app has to rely on a private one.
+
+The app therefore uses `CGSCopyManagedDisplaySpaces`, a private function in SkyLight that CoreGraphics re-exports, together with `CGSGetActiveSpace` to learn which display you are using. This combination was **chosen** because it is read-only and returns every display with its Spaces and its current Space. Many Spaces tools (Spaceman, yabai, Amethyst, Hammerspoon) have used it for over 10 years, and it works on macOS 26 and 27. The risk is that Apple could change it. That risk is reduced by defensive parsing and by a clear "can't read Spaces" warning in place of a crash.
+
+The hover icons (F10) need one more piece of information, namely which Space each window is on, and macOS has no public way to ask that either. For this the app combines `CGSCopySpacesForWindows`, which is private and read-only, with the public window list (`CGWindowListCopyWindowInfo`), and this pair was also **chosen**. Only window numbers and owning processes are used; titles would need Screen Recording and are never read. The code lives in `SpaceAppsReader.swift` only. The alternative considered was to remember the apps seen on each Space while it was showing, which needs only public API but would often be out of date.
+
+A third option, screen-scraping Mission Control or the Accessibility tree of the Dock, was **rejected** because it is fragile, slow and needs more permissions.
 
 ### How the app switches Space
+
+Switching is the riskiest thing the app does, so the options were compared on permissions and reliability as well as on outcome:
 
 | Option | Permissions | Reliability | Verdict |
 |---|---|---|---|
@@ -22,17 +29,21 @@
 | yabai-style Dock injection | **SIP disabled** | High | Rejected: disabling System Integrity Protection is a major security downgrade. |
 | Synthetic trackpad swipe events | Accessibility | Medium; depends on gesture settings | Rejected. |
 
-The keyboard-shortcut method has one more advantage: the app can **read** your shortcut settings (`com.apple.symbolichotkeys`, read-only) and say before a click if a shortcut is off, instead of failing silently.
+The keyboard-shortcut method has one further advantage. Because the app can **read** your shortcut settings (`com.apple.symbolichotkeys`, read-only), it can tell you before a click that a shortcut is off, instead of failing silently.
 
 ### UI technology
 
-| Option | Verdict |
-|---|---|
-| WidgetKit desktop widget | Can't refresh faster than ~every 15 min, can't post keystrokes (sandbox), hidden behind windows. Rejected, see 01-requirements §1.4. |
-| Menu bar status item with small square tiles | **Chosen** (7 Nov 2026, replacing the floating bars at the owner's request). Always where the user looks, takes no desktop space, numbers only so it stays narrow. One `NSStatusItem` whose button holds a self-drawn `SpaceTilesView`; clicks are mapped to tiles by `NavspacesCore/MenuBarGeometry`. macOS may hide the item (no room, notch, hidden menu bar), so a fallback panel stands in. |
-| Floating `NSPanel`, AppKit views | Used before 7 Nov 2026 for one bar per display; now only for the fallback bar, the apps column and messages. Non-activating (never steals focus), on all Spaces. |
+With the data and the switching settled, the remaining question was where the tiles should live.
+
+A WidgetKit desktop widget was **rejected**. It can't refresh more often than about every 15 minutes, can't post keystrokes because it runs in a sandbox, and sits hidden behind windows; 01-requirements §1.4 gives the details.
+
+A menu bar status item with small square tiles was **chosen** on 7 Nov 2026, replacing the floating bars at the owner's request. It is always where the user looks, takes no desktop space, and stays narrow because it shows numbers only. It is a single `NSStatusItem` whose button holds a self-drawn `SpaceTilesView`, and `NavspacesCore/MenuBarGeometry` maps clicks to tiles. Because macOS may hide the item (when there is no room, beside the notch, or when the menu bar is hidden), a fallback panel stands in.
+
+A floating `NSPanel` with AppKit views was used before 7 Nov 2026 for one bar per display. It now serves only the fallback bar, the apps column and messages. These panels are non-activating, so they never steal focus, and they appear on all Spaces.
 
 ### Language, build and dependencies
+
+The last group of choices keeps the code easy to audit. Each one exists to reduce what a reviewer has to trust:
 
 | Choice | Why |
 |---|---|
@@ -42,6 +53,8 @@ The keyboard-shortcut method has one more advantage: the app can **read** your s
 | `scripts/bundle.sh` wraps the binary into `Navspaces.app` | Writes Info.plist, signs with hardened runtime. About 60 lines of readable shell. |
 
 ## 2.2 Architecture
+
+This section shows how the chosen pieces fit together inside the one process that makes up the app. The diagram below is the whole app; nothing runs outside it.
 
 ```
 ┌───────────────────────────── Navspaces.app (one process, no network) ──────────────────────────────┐
@@ -70,39 +83,53 @@ The keyboard-shortcut method has one more advantage: the app can **read** your s
 └─────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Why the split:** everything that can be wrong in subtle ways (parsing the private data, numbering desktops, mapping to shortcuts, cleaning names) lives in `NavspacesCore`, which uses only Foundation and has unit tests. The AppKit layer is thin glue. Menu bar geometry (where each square tile goes, which tile a click lands on) is in `NavspacesCore/MenuBarGeometry.swift` for the same reason; the AppKit floating panels (fallback bar, apps column, messages) share one `FloatingPanel` base so they all stay non-activating.
+The app is split into two targets, and the reason for the split is safety. Everything that can go wrong in subtle ways, such as parsing the private data, numbering desktops, mapping Spaces to shortcuts and cleaning names, lives in `NavspacesCore`. That target uses only Foundation and is covered by unit tests. The AppKit layer is thin glue around it. For the same reason, the menu bar geometry (where each square tile goes, and which tile a click lands on) sits in `NavspacesCore/MenuBarGeometry.swift`. On the AppKit side, the floating panels (fallback bar, apps column and messages) share one `FloatingPanel` base, so that all of them stay non-activating.
 
 ## 2.3 Key flows
 
-**Refresh**
-1. Trigger: Space changed / displays changed / Mac woke / 60 s timer / "Refresh now" in the menu.
-2. `SpaceReader` calls `CGSCopyManagedDisplaySpaces` (< 1 ms).
-3. `SnapshotParser` turns it into a `Snapshot`. Unknown or malformed entries are skipped, never force-unwrapped.
-4. `LogicalSpaces` groups the Spaces by name across displays. If the tiles differ from the last ones, `BarController` redraws the menu bar item (and the fallback bar): one tile per logical space, then the full-screen Spaces. Otherwise nothing happens.
-5. Every occlusion change of the item's window, and every 2 s, `BarController` checks whether the item is on screen; after 1 s off screen the fallback bar shows, and it hides as soon as the item is back.
+The diagram shows the parts; this section shows them working. It follows the four things the app does most often, step by step, so that you can trace any behaviour back to the code that produces it.
 
-**Switch (click on a tile)**
-1. `SwitchPlanner` decides:
-   - Desktop N (1–16) with its shortcut on → press that shortcut.
-   - Full-screen Space or desktop > 16, on the display under the mouse → press "Move left/right a Space" k times.
-   - Otherwise → don't press anything; explain why.
+### Refresh
+
+A refresh keeps the tiles in step with what macOS shows.
+
+1. A refresh is triggered when the Space changes, the displays change, the Mac wakes, the 60 s timer fires, or the user chooses "Refresh now" in the menu.
+2. `SpaceReader` calls `CGSCopyManagedDisplaySpaces`, which takes less than 1 ms.
+3. `SnapshotParser` turns the result into a `Snapshot`. Unknown or malformed entries are skipped, never force-unwrapped.
+4. `LogicalSpaces` groups the Spaces by name across displays. If the resulting tiles differ from the last ones, `BarController` redraws the menu bar item (and the fallback bar) with one tile per logical space, followed by the full-screen Spaces. Otherwise nothing happens.
+5. On every occlusion change of the item's window, and every 2 s, `BarController` checks whether the item is on screen. Once it has been off screen for 1 s, the fallback bar shows, and the bar hides as soon as the item is back.
+
+### Switch (click on a tile)
+
+A single switch moves one display to one Space.
+
+1. `SwitchPlanner` decides what to do:
+   - For Desktop N (1–16) with its shortcut turned on, it presses that shortcut.
+   - For a full-screen Space or a desktop above 16 on the display under the mouse, it presses "Move left/right a Space" k times.
+   - Otherwise it presses nothing and explains why.
 2. `KeyPoster` posts the key events with exactly the key code and modifiers stored in your shortcut settings.
-3. `SpaceSwitcher` re-reads the Space list every 50 ms for up to 1 s, measured on the monotonic clock (a change of the Mac's time can't cut it short). Success = that display's current Space is the target.
-4. Not switched → one retry after 300 ms → still not switched → red ring on the tile and a message with the exact fix.
-5. Clicks while a switch is in progress are ignored, so fast clicking can't queue a storm of keystrokes.
+3. `SpaceSwitcher` re-reads the Space list every 50 ms for up to 1 s, timed on the monotonic clock so that a change to the Mac's time can't cut the wait short. The switch has succeeded when that display's current Space is the target.
+4. If the display has not switched, the app retries once after 300 ms. If it still has not switched, the tile gets a red ring and a message gives the exact fix.
+5. Clicks that arrive while a switch is in progress are ignored, so fast clicking can't queue up a storm of keystrokes.
 
-**Switch a logical space (click on a numbered tile)**
-1. `LogicalSpaces` (rebuilt on every refresh from the Space names) gives the column: one Space per display at most.
-2. Option-click: only the display under the pointer, as a single switch (above); a message if it has no Space in the column.
-3. Otherwise `SwitchPlanner.order` lists the displays not showing their Space yet, the display under the pointer last.
-4. `SpaceSwitcher.switchAll` switches them one after another, each planned on a fresh read and verified as above; a failure doesn't stop the others.
-5. If the clicked display's Space is showing but doesn't have the focus (`CGSGetActiveSpace`), its own shortcut is pressed once more (`SwitchPlanner.refocusPlan`), so the focus stays where the user clicked.
-6. Any failure: red ring on the tile and a message naming the display and the fix.
+### Switch a logical space (click on a numbered tile)
 
-**Rename**
-Double-click (or right-click › Rename) in the Manage window; the menu bar's menu has no Rename → small dialog → name cleaned by `NameSanitizer.sanitize` (trim, max 24 characters, control and text-direction override characters removed) → saved to the app's own preferences → tiles redraw.
+A click on a numbered tile builds on the single switch above, repeating it for each display.
+
+1. `LogicalSpaces`, rebuilt on every refresh from the Space names, gives the column for the tile: at most one Space per display.
+2. An Option-click switches only the display under the pointer, as a single switch. If that display has no Space in the column, a message says so.
+3. For a plain click, `SwitchPlanner.order` lists the displays that are not showing their Space yet, with the display under the pointer last.
+4. `SpaceSwitcher.switchAll` switches them one after another. Each switch is planned on a fresh read and verified as described above, and a failure doesn't stop the others.
+5. If the clicked display's Space is showing but doesn't have the focus (`CGSGetActiveSpace`), its own shortcut is pressed once more (`SwitchPlanner.refocusPlan`), so that the focus stays where the user clicked.
+6. Any failure gives a red ring on the tile and a message that names the display and the fix.
+
+### Rename
+
+Renaming happens only in the Manage window; the menu bar's menu has no Rename. The user double-clicks (or right-clicks › Rename) and types into a small dialog. `NameSanitizer.sanitize` then cleans the name: it trims it, limits it to 24 characters and removes control characters and text-direction override characters. The name is saved to the app's own preferences, and the tiles redraw.
 
 ## 2.4 How names are remembered
+
+Names are the app's only real data, so it matters how each one is keyed and what it survives. The table below answers that for every kind of thing the app names or remembers.
 
 | Thing | Key | Survives |
 |---|---|---|
@@ -113,9 +140,11 @@ Double-click (or right-click › Rename) in the Manage window; the menu bar's me
 | Unplugged display was built-in | `builtIn` in its `displayMemory` record | Reboots |
 | First Space shown | `firstSpaceBuiltIn` (default on) and `firstSpaceExternal` (default off), set only with `defaults write` | Everything |
 
-Deleting a Space in Mission Control leaves its old name unused in preferences; it is ignored. Old entries are capped at 256 so the file can't grow forever.
+When you delete a Space in Mission Control, its old name stays in the preferences, unused, and is ignored. Old entries are capped at 256, so the file can't grow forever.
 
 ## 2.5 Tech stack summary
+
+This section gathers the technology choices from the sections above into one table, for readers who want the whole picture at a glance.
 
 | Layer | Choice |
 |---|---|
@@ -131,11 +160,11 @@ Deleting a Space in Mission Control leaves its old name unused in preferences; i
 
 ## 2.6 Code map
 
-Every file, what it holds and who uses it. Each type and function in the code has a `///` comment with the details; this map is where to start. About 6,500 lines of Swift including comments (`NavspacesCore` about 2,400, the app about 4,200), and about 1,400 lines of tests.
+This section lists every file, what it holds and who uses it, so that you can find your way into the code. It is meant as a starting point: each type and function in the code carries a `///` comment with the details. In total the app has about 6,500 lines of Swift including comments (about 2,400 in `NavspacesCore` and about 4,200 in the app), plus about 1,400 lines of tests.
 
 ### Libraries (frameworks)
 
-All are Apple's; there is no third-party code.
+All the libraries the app uses are Apple's; there is no third-party code.
 
 | Library | Used for | Where |
 |---|---|---|
@@ -148,6 +177,8 @@ All are Apple's; there is no third-party code.
 | XCTest | Unit tests | `Tests/NavspacesCoreTests` |
 
 ### `Sources/NavspacesCore` (pure logic, Foundation only, unit-tested)
+
+This target holds the logic that decides what the app shows and does. None of it touches the screen or the system, which is what makes it testable.
 
 | File | Holds |
 |---|---|
@@ -168,6 +199,8 @@ All are Apple's; there is no third-party code.
 
 ### `Sources/Navspaces` (the app: AppKit glue)
 
+This target connects the logic above to macOS: it draws the tiles and windows, listens for changes and talks to system services.
+
 | File | Holds |
 |---|---|
 | `main.swift` | Starts the app as a menu-bar-only (accessory) app |
@@ -185,6 +218,8 @@ All are Apple's; there is no third-party code.
 
 ### `Sources/CGSPrivate`
 
+This small C target exists only to declare the private calls safely.
+
 | File | Holds |
 |---|---|
 | `include/CGSPrivate.h` | Declarations of the four read-only private calls (and nothing that changes state) |
@@ -192,4 +227,4 @@ All are Apple's; there is no third-party code.
 
 ### `Tests/NavspacesCoreTests`
 
-Test files are named after the `NavspacesCore` file they cover; `Hotkeys` is tested in `SwitchPlannerTests`, `DisplayOverview` in `DisplayMemoryTests`, and `Model` through the parser and planner tests. `Fixtures.swift` holds Space lists shaped like macOS's. `UserManualTests` keeps the app's manual and `docs/08-user-manual.md` identical; `ManualFigureTests` keeps `docs/images` in step with the pictures.
+Each test file is named after the `NavspacesCore` file it covers, with three exceptions: `Hotkeys` is tested in `SwitchPlannerTests`, `DisplayOverview` in `DisplayMemoryTests`, and `Model` through the parser and planner tests. `Fixtures.swift` holds Space lists shaped like the ones macOS returns. Two tests guard the documentation as well: `UserManualTests` keeps the app's manual and `docs/08-user-manual.md` identical, and `ManualFigureTests` keeps `docs/images` in step with the pictures.

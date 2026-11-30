@@ -1,6 +1,10 @@
 # 5. CI/CD
 
+This chapter explains how code travels from a change to a release, and which automated checks it must pass on the way. It describes the repository and its pipelines, the measures that keep the pipelines themselves trustworthy, the path a change follows, the settings the owner should apply on GitHub, and what it all costs. Read it to understand what "CI passed" guarantees, and what it does not.
+
 ## 5.1 Pieces
+
+The delivery process is made of a handful of parts, each with one job. Together they make sure that every change is built, tested and checked the same way, whoever wrote it.
 
 | Piece | What it is |
 |---|---|
@@ -13,13 +17,17 @@
 
 ## 5.2 Pipeline hardening
 
-- Every action pinned to a full commit SHA (version in a comment): `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `github/codeql-action` v4.39.5, `actions/attest-build-provenance` v4.2.2.
-- Default `permissions: contents: read`; only the release job can write, and only to releases.
-- `persist-credentials: false` on checkout, so later steps can't reuse the token.
-- No secrets, no self-hosted runners, no `pull_request_target`.
+A pipeline that builds the app could also be used to tamper with it, so the pipeline needs protecting too. The measures below limit what any single step, or any outside action, can do.
+
+- Every action is pinned to a full commit SHA, with its version in a comment: `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `github/codeql-action` v4.39.5 and `actions/attest-build-provenance` v4.2.2.
+- The default permission is `permissions: contents: read`. Only the release job can write, and only to releases.
+- Checkout uses `persist-credentials: false`, so later steps can't reuse the token.
+- There are no secrets, no self-hosted runners and no `pull_request_target`.
 - The tag is validated (`vX.Y.Z`) before it is used anywhere.
 
 ## 5.3 Flow
+
+The pieces above come together in one path from a feature branch to your Mac. A change is checked at every hop, and a release runs the same checks again before anything is published:
 
 ```
 feature branch ──push──▶ CI (build, test, security, smoke) ──▶ PR into dev (CI + CodeQL) ──▶ merge
@@ -31,10 +39,12 @@ your Mac ◀── download, verify SHA-256 ─────────┘   (or
 
 ## 5.4 Recommended repository settings (set by the owner on GitHub)
 
-1. Settings › Branches › Add rule for `main`: require a pull request, require status checks "Build, test, security checks (macOS 26)" and "analyze".
-2. Settings › Actions › General: "Allow lefkona actions and select non-lefkona actions" → allow `actions/*` and `github/codeql-action/*` only. Workflow permissions: "Read repository contents".
-3. Settings › Code security: turn on Dependabot alerts and secret scanning if offered.
+Some protections can't be written into the workflows and must be switched on in GitHub's settings. The owner should apply these three:
+
+1. Settings › Branches › Add rule for `main`: require a pull request, and require the status checks "Build, test, security checks (macOS 26)" and "analyze".
+2. Settings › Actions › General: choose "Allow lefkona actions and select non-lefkona actions" and allow `actions/*` and `github/codeql-action/*` only. Set Workflow permissions to "Read repository contents".
+3. Settings › Code security: turn on Dependabot alerts and secret scanning if they are offered.
 
 ## 5.5 Costs
 
-GitHub-hosted runners, macOS included, are free for public repositories. One CI run is roughly 4–6 minutes; CodeQL roughly 8–10 minutes. CodeQL runs only on `main`, PRs and weekly, not on every branch push.
+Running all these checks costs nothing, because GitHub-hosted runners, macOS included, are free for public repositories. One CI run takes roughly 4–6 minutes, and CodeQL roughly 8–10 minutes. To keep things quick, CodeQL runs only on `main`, on PRs and weekly, not on every branch push.

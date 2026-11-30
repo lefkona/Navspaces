@@ -1,64 +1,159 @@
 # 1. Requirements analysis
 
-Navspaces v0.1, for macOS 26 and 27, for people who use Spaces, Mission Control, Stage Manager and the Dock.
+This chapter sets out what Navspaces must do, how well it must do it, and what it deliberately leaves out. Every later document refers back to the requirement IDs defined here (F for functional, N for non-functional, C for constraints), so this is the place to start when you want to know why the app behaves as it does.
 
-Priorities, in order: **security** (no breaches, no data loss) > **reliability** > **simplicity**. Every trade-off below is decided by that order.
+The chapter describes Navspaces v0.1, written for macOS 26 and 27 and for people who use Spaces, Mission Control, Stage Manager and the Dock. Three priorities decide every trade-off, in this order: **security** (no breaches, no data loss), then **reliability**, then **simplicity**. Whenever two requirements pull in different directions, the higher priority wins.
 
 ## 1.1 Functional requirements
 
-| ID | Requirement | Interpretation and acceptance criteria |
-|---|---|---|
-| F1 | Works in a widget mode | Always available in the macOS menu bar, on every Space (changed 7 Nov 2026 from floating bars at the owner's request). Where macOS doesn't show the menu bar item, a small floating bar with the same tiles stands in (F14). See §1.4: a real WidgetKit widget cannot meet F7 and N1. |
-| F2 | Small horizontal widget divided into areas, one per display | One menu bar status item, spread horizontally. Changed 26 Nov 2026 at the owner's request: the first group holds one tile per logical space (F15), then full-screen Spaces. Since 27 Nov 2026 unplugged displays' Spaces have no tiles of their own; they stay in their logical spaces (F11). The Manage window shows the displays as rows of a grid. |
-| F3 | Each area divided into Spaces; each Space is a small square | One square tile (20 pt; 16 pt until 27 Nov 2026) per logical space, showing its number (1, 2, 3 …), or up to 2 characters the user chose instead (Tile displayed, F15). Full-screen app Spaces are single tiles with a dashed outline and "FS". |
-| F4 | Spaces grouped by display | Since 26 Nov 2026 the menu bar groups Spaces by name across displays (logical spaces, F15); the Manage window shows them by display, one row each. When "Displays have separate Spaces" is off, macOS has one shared list, shown as one row. |
-| F5 | Displays and Spaces can be named | Only in Manage displays and spaces: double-click (or right-click) a column heading, a Space or a display name. The menu bar's menu has no Rename (owner's request, 27 Nov 2026). Max 24 characters. Empty name = default ("Desktop N", or the macOS display name). Names survive reboots and display re-plugging. |
-| F6 | The widget displays the names | Hovering a tile shows its Space's name: in the apps column (F10) or, with that off, as a tooltip. Display names are shown in the Manage window. |
-| F7 | Click a Space → macOS navigates to it | One click on a logical space switches every display that has a Space in it, one after another, the clicked display last so it keeps the focus; Option-click switches only the display whose menu bar was clicked. The app verifies each switch; if one fails, it retries once, the other displays still switch, and it then names the display and says exactly why (missing permission, shortcut turned off). |
-| F8 | Current Space highlighted | Seen from the display you're working on (the one showing the focused Space): strong orange for the logical space (or single Space) it shows; pale orange for logical spaces only other displays show, which flags that the displays differ (owner's rule, 26 Nov 2026). macOS shows one picture of the item on every menu bar, so all menu bars use the focused display's view; the Manage window colours each Space by itself: strong when it's the one on screen (also a disconnected display's Space, where macOS moved it), pale when another Space of its logical space is (27 Nov 2026). Worked out from what macOS shows, not from how it was clicked. Failed switch: red ring. |
-| F9 | Option-Control drag a window to a Space (opt-in) | Off until the user ticks "Option-Control-drag windows to Spaces" in Manage displays and spaces › Advanced. The user grabs a window, then holds Option and Control (Control-clicking a title bar is a right-click, so the window comes first) and drags the pointer onto a tile in the menu bar (or on the fallback bar). The tile gets a thick ring, and after 0.4 s the app switches the display under the pointer to its Space in that logical space, so macOS carries the held window along. Only that display switches; a logical space without a Space on that display doesn't arm, nor do full-screen tiles. The app never reads, moves or clicks windows itself. |
-| F10 | Apps on a Space shown on hover | Resting the pointer on a tile for 0.35 s shows a column under it: the Space's full name, then one row (icon and name) per app with a window on that Space, front-most first, every app (since 27 Nov 2026; the column scrolls when taller than the room on screen). Read fresh on every hover; nothing is stored. Manage displays and spaces › Advanced: "Show apps on hover" (on by default). App names and icons only, never window titles, so no Screen Recording permission. The column stays open while the pointer is on it; each app row glows under the pointer, and clicking it switches to that Space and brings the app to the front (as a Dock click would). |
-| F11 | Disconnected displays keep their Spaces together | The app remembers which Spaces belong to which display. When a display is unplugged, macOS moves its Spaces onto a connected display; the app can't prevent that, but keeps them grouped under the unplugged display's name, and they don't join the host display in the app's memory. Since 27 Nov 2026 (owner's request) they stay in their logical spaces as the unplugged display's cells, with no tiles of their own: hovering a logical tile lists their apps under the unplugged display's name, faded, and clicking such an app goes to that Space; the column then also starts with a tile per display (connected and unplugged, one per line) that goes to that display's Space; a click on the tile switches only connected displays, each to its own Space (a logical space only unplugged displays have switches its Space where macOS put it); a host display showing one of them counts as showing that logical space. Menu "Manage displays and spaces" opens a normal window (close, minimise, resize) showing the connected displays as a grid (F15) in macOS's display order (menu-bar display first), then a bar for every disconnected display, each with a Forget button. All name cells share one width and all Space cells another. Clicking a Space switches to it and hovering shows its apps, as in the menu bar; after the switch the window keeps the focus. A disconnected display's Space can be dragged onto the row of the connected display it's on now, which moves it into that display's group. Moving only changes the app's grouping: macOS gives apps no way to move a Space to another display, so it can only go to the display macOS already put it on. Command-Z / Shift-Command-Z undo and redo renames, moves and Forget while the window is open. Whether a display's first Space is shown follows F16. At the bottom, an Advanced section holds the app's on/off settings as tick boxes (floating bar, apps on hover, Option-Control drag, launch at login; moved there from the menu on 27 Nov 2026 at the owner's request). The window shows on every desktop. Not kept: grouping after a Mac restart for a display's first desktop (macOS gives it no lasting id), and when shared Spaces ("Displays have separate Spaces" off) is used. |
-| F12 | Help | Menu "Help" holds "Current release" (version and what's in this release) and "User manual" (a read-only window with how to use the app, navigate, shortcuts and features). The manual opens with a five-step quick start with pictures (added 29 Nov 2026 at the owner's request) and a picture of every tile look. The manual is built into the app, works offline and matches docs/08-user-manual.md; the app draws the pictures itself (no image files), and `docs/images` holds the same pictures as SVGs, generated from the same description. |
-| F13 | Fresh tiles after display changes | About 1 s after a display is connected or disconnected (not on resolution or arrangement changes), the app throws all passing state away and draws the tiles again from a fresh read, the same as relaunching it, inside the running app. No process is launched and no other app (such as the Dock) is restarted. |
-| F14 | Always visible | The item is narrow, can't be dragged out of the menu bar, and remembers where the user Command-drags it. macOS can still hide it (crowded menu bar or notch, full-screen apps, auto-hiding menu bar, System Settings › Menu Bar), so after it has been off screen for 1 s a small floating bar with the same tiles appears at the top centre of the main display and works the same way, until the item is back. On by default; Manage displays and spaces › Advanced: "Floating bar when the menu bar item is hidden". |
-| F15 | Logical spaces | Added 26 Nov 2026 at the owner's request. Spaces with the same name (ignoring case) on different displays form one logical space; nothing extra is stored. Numbered in the order names first appear (main display first, Mission Control order). A Space without a custom name is its own logical space; a second Space with the same name on one display gets its own. Manage displays and spaces shows them as a grid (one column per logical space, one row per display, "Not assigned – <display>" where a display has none). Each column's heading has three rows: Tile number, Tile name and Tile displayed (added 26 Nov 2026 at the owner's request: up to 2 characters, e.g. H for Home, shown on the menu bar tile instead of the number, which doesn't change; empty shows the number; stored by the logical space's name and moved along when it's renamed). Click a heading to switch all displays, a Space to switch its display; rename a heading (every Space in the column) or a Space; drag a Space onto "Not assigned" in its row to give it that name; undo and redo. |
-| F16 | First Space of each display | Shown on the built-in display, hidden on external displays (owner's rule, 26 Nov 2026), in the menu bar, the logical spaces and the Manage window. Changeable only in the preferences file (`firstSpaceBuiltIn`, `firstSpaceExternal`, set with `defaults write`); replaces the per-display "Show first Space" checkbox. Unplugged displays remember whether they were built-in. |
+This section lists what the app does. Each requirement starts with the original wish in its heading, followed by how it has been interpreted and how you can tell that it is met. Several requirements changed over time at the owner's request; the dates of those changes are kept so that the history stays traceable.
+
+### F1. Works in a widget mode
+
+The app is always available in the macOS menu bar, on every Space. This replaced the earlier floating bars on 7 Nov 2026, at the owner's request. Where macOS doesn't show the menu bar item, a small floating bar with the same tiles stands in for it (F14). A real WidgetKit widget cannot meet F7 and N1; §1.4 explains why.
+
+### F2. A small horizontal widget divided into areas, one per display
+
+The app is one menu bar status item, laid out horizontally. On 26 Nov 2026, at the owner's request, its first group became one tile per logical space (F15), followed by the full-screen Spaces. Since 27 Nov 2026 the Spaces of unplugged displays have no tiles of their own; they stay in their logical spaces instead (F11). The Manage window shows the displays as the rows of a grid.
+
+### F3. Each area divided into Spaces, each Space a small square
+
+Each logical space gets one square tile, 20 pt in size (16 pt until 27 Nov 2026). The tile shows its number (1, 2, 3 …), or up to 2 characters that the user chose instead (Tile displayed, F15). Spaces that belong to full-screen apps appear as single tiles with a dashed outline and the letters "FS".
+
+### F4. Spaces grouped by display
+
+Since 26 Nov 2026 the menu bar groups Spaces by name across displays, as logical spaces (F15), while the Manage window shows them by display, one row each. When "Displays have separate Spaces" is turned off, macOS keeps one shared list of Spaces, and the app shows it as a single row.
+
+### F5. Displays and Spaces can be named
+
+Naming happens only in Manage displays and spaces, where you double-click (or right-click) a column heading, a Space or a display name. The menu bar's menu has no Rename command; that was the owner's request on 27 Nov 2026. A name can be at most 24 characters long, and an empty name brings back the default ("Desktop N", or the display name macOS uses). Names survive reboots and survive unplugging and re-plugging a display.
+
+### F6. The widget displays the names
+
+When you hover over a tile, it shows its Space's name: in the apps column (F10), or as a tooltip when the apps column is turned off. Display names are shown in the Manage window.
+
+### F7. Clicking a Space makes macOS go to it
+
+One click on a logical space switches every display that has a Space in it. The displays switch one after another, and the clicked display goes last so that it keeps the focus. An Option-click switches only the display whose menu bar was clicked. The app verifies each switch. If one fails, the app retries it once while the other displays still switch, and then it names the display and says exactly why the switch failed (for example a missing permission or a shortcut that is turned off).
+
+### F8. The current Space is highlighted
+
+The highlight is seen from the display you're working on, which is the one showing the focused Space. The logical space (or single Space) that this display shows is strong orange. Logical spaces that only other displays show are pale orange, which tells you that the displays differ (the owner's rule, 26 Nov 2026). Because macOS shows one picture of the item on every menu bar, all menu bars use the view of the focused display.
+
+The Manage window works differently: it colours each Space on its own terms. A Space is strong when it is the one on screen, which also applies to a disconnected display's Space wherever macOS moved it, and pale when another Space of its logical space is on screen (27 Nov 2026). In both places the highlight is worked out from what macOS shows, not from how the switch was clicked. A failed switch shows a red ring.
+
+### F9. Option-Control drag a window to a Space (opt-in)
+
+This feature stays off until the user ticks "Option-Control-drag windows to Spaces" in Manage displays and spaces › Advanced. The user first grabs a window, and only then holds Option and Control; the order matters because Control-clicking a title bar counts as a right-click. The user then drags the pointer onto a tile in the menu bar (or on the fallback bar). The tile gets a thick ring, and after 0.4 s the app switches the display under the pointer to its Space in that logical space, so that macOS carries the held window along.
+
+Only that one display switches. A logical space that has no Space on that display doesn't arm, and neither do full-screen tiles. The app never reads, moves or clicks windows itself.
+
+### F10. Apps on a Space shown on hover
+
+When the pointer rests on a tile for 0.35 s, a column appears under it. The column starts with the Space's full name and then lists one row (icon and name) for every app with a window on that Space, front-most first. Since 27 Nov 2026 it lists every app, and the column scrolls when it is taller than the room on screen. The list is read fresh on every hover, and nothing is stored.
+
+The setting "Show apps on hover" in Manage displays and spaces › Advanced controls the feature and is on by default. The column shows only app names and icons, never window titles, so it needs no Screen Recording permission. It stays open while the pointer is on it, and each app row glows under the pointer. Clicking a row switches to that Space and brings the app to the front, just as a click in the Dock would.
+
+### F11. Disconnected displays keep their Spaces together
+
+The app remembers which Spaces belong to which display. When a display is unplugged, macOS moves its Spaces onto a connected display. The app can't prevent that, but it keeps those Spaces grouped under the unplugged display's name, and in the app's memory they don't join the display that now hosts them.
+
+Since 27 Nov 2026, at the owner's request, these Spaces stay in their logical spaces as the unplugged display's cells and have no tiles of their own. Hovering a logical tile lists their apps under the unplugged display's name, faded, and clicking such an app goes to that Space. In that case the column also starts with one tile per display, connected and unplugged alike, one per line, and each of these display tiles goes to that display's Space. A click on the logical tile itself switches only connected displays, each to its own Space; a logical space that only unplugged displays have switches its Space where macOS put it. A host display that is showing one of these Spaces counts as showing that logical space.
+
+The menu item "Manage displays and spaces" opens a normal window that can be closed, minimised and resized. It shows the connected displays as a grid (F15) in macOS's display order, with the menu-bar display first, followed by a bar for every disconnected display, each with a Forget button. All name cells share one width, and all Space cells share another. Clicking a Space switches to it and hovering shows its apps, just as in the menu bar; after the switch, the window keeps the focus.
+
+A disconnected display's Space can be dragged onto the row of the connected display it now sits on, which moves it into that display's group. Moving only changes the app's grouping. macOS gives apps no way to move a Space to another display, so a Space can only go to the display macOS already put it on. While the window is open, Command-Z and Shift-Command-Z undo and redo renames, moves and Forget. Whether a display's first Space is shown follows F16.
+
+At the bottom of the window, an Advanced section holds the app's on/off settings as tick boxes: floating bar, apps on hover, Option-Control drag and launch at login. They moved there from the menu on 27 Nov 2026 at the owner's request. The window shows on every desktop.
+
+Two things are not kept. The grouping of a display's first desktop is lost after the Mac restarts, because macOS gives that desktop no lasting identifier. Grouping is also not kept when shared Spaces are used ("Displays have separate Spaces" turned off).
+
+### F12. Help
+
+The menu has a "Help" submenu with two items. "Current release" shows the version and what's in this release, and "User manual" opens a read-only window that explains how to use the app, how to navigate, the shortcuts and the features. The manual opens with a five-step quick start with pictures (added 29 Nov 2026 at the owner's request) and includes a picture of every tile look. It is built into the app, works offline and matches docs/08-user-manual.md. The app draws the pictures itself, without image files, and `docs/images` holds the same pictures as SVGs generated from the same description.
+
+### F13. Fresh tiles after display changes
+
+About 1 s after a display is connected or disconnected (but not after a resolution or arrangement change), the app throws away all passing state and draws the tiles again from a fresh read. The effect is the same as relaunching the app, but it happens inside the running app. No process is launched and no other app, such as the Dock, is restarted.
+
+### F14. Always visible
+
+The item is narrow, can't be dragged out of the menu bar, and remembers where the user Command-drags it. macOS can still hide it, for example when the menu bar is crowded or the notch is in the way, over full-screen apps, when the menu bar hides automatically, or when the item is switched off in System Settings › Menu Bar. So after the item has been off screen for 1 s, a small floating bar with the same tiles appears at the top centre of the main display. It works the same way as the item and stays until the item is back. The fallback is on by default and is controlled by "Floating bar when the menu bar item is hidden" in Manage displays and spaces › Advanced.
+
+### F15. Logical spaces
+
+Logical spaces were added on 26 Nov 2026 at the owner's request. Spaces with the same name (ignoring case) on different displays form one logical space, and nothing extra is stored to achieve this. Logical spaces are numbered in the order their names first appear, starting with the main display and following Mission Control's order. A Space without a custom name is a logical space of its own, and a second Space with the same name on the same display also gets its own.
+
+Manage displays and spaces shows the logical spaces as a grid, with one column per logical space and one row per display, and a "Not assigned – <display>" cell where a display has none. Each column heading has three rows: Tile number, Tile name and Tile displayed. Tile displayed (added 26 Nov 2026 at the owner's request) holds up to 2 characters, for example H for Home, which the menu bar tile shows instead of the number; the number itself doesn't change, and an empty field shows the number. This value is stored under the logical space's name and moves along when the logical space is renamed.
+
+In the grid, a click on a heading switches all displays, and a click on a Space switches its own display. You can rename a heading, which renames every Space in the column, or a single Space. Dragging a Space onto "Not assigned" in its own row gives it that column's name. All of this can be undone and redone.
+
+### F16. First Space of each display
+
+The first Space of each display is shown on the built-in display and hidden on external displays (the owner's rule, 26 Nov 2026). This applies in the menu bar, in the logical spaces and in the Manage window. It can be changed only in the preferences file, through `firstSpaceBuiltIn` and `firstSpaceExternal`, set with `defaults write`; this replaces the earlier per-display "Show first Space" checkbox. Unplugged displays remember whether they were built-in.
 
 ## 1.2 Non-functional requirements
 
-| ID | Requirement | Interpretation and acceptance criteria |
-|---|---|---|
-| N1 | Refreshed in the background | Event-driven refresh on every Space change, display change and wake from sleep (instant, typically < 100 ms). Plus a 60-second timer as a safety net, and Refresh now in the menu. Reading the Space list costs < 1 ms. |
-| N2 | Compliant with macOS 26 and 27 | Deployment target macOS 26.0. Built with the Xcode 26 SDK on GitHub's `macos-26` runner. Checked by hand on macOS 27 (see [07-pen-test-report.md](07-pen-test-report.md)). No API deprecated in 26 is used. |
-| N3 | Security: no breaches | No network code at all, no third-party dependencies, no listening sockets, no IPC, no scripts. Smallest permission set (Accessibility only). Hardened runtime. See [04-security.md](04-security.md). |
-| N4 | Security: no data loss | The app writes only its own preferences (names, settings, which Spaces belong to which display). It never reads, moves, closes or deletes windows, apps or files. A corrupt preferences file falls back to defaults instead of crashing. |
-| N5 | Reliability over fancy | No animations beyond the system's own. Defensive parsing of the private Space list. Verification after every switch. A visible warning (amber "!") when setup is incomplete, instead of failing silently. |
-| N6 | Simplicity | One small native app, ≈6,500 lines of Swift including comments (code map: [02-architecture.md §2.6](02-architecture.md#26-code-map)), no Xcode project file, no dependencies, one build script. |
-| N7 | Coexist with Mission Control, Stage Manager, Dock | A menu bar status item plus, only when needed, a non-activating fallback panel: clicking either never steals focus, never creates a Stage Manager stage, does not appear in the Dock or Cmd-Tab, and the panel is excluded from Mission Control's window spread. |
+The functional requirements say what the app does; this section says how well it must do it. These qualities follow directly from the three priorities, and each one names the evidence that shows it is met.
+
+### N1. Refreshed in the background
+
+The app refreshes whenever something happens: on every Space change, every display change and every wake from sleep. These refreshes are effectively instant, typically under 100 ms. A 60-second timer adds a safety net, and the menu offers Refresh now. Reading the Space list costs less than 1 ms.
+
+### N2. Compliant with macOS 26 and 27
+
+The deployment target is macOS 26.0. The app is built with the Xcode 26 SDK on GitHub's `macos-26` runner and checked by hand on macOS 27 (see [07-pen-test-report.md](07-pen-test-report.md)). It uses no API that is deprecated in macOS 26.
+
+### N3. Security: no breaches
+
+The app contains no network code at all, no third-party dependencies, no listening sockets, no IPC and no scripts. It asks for the smallest possible set of permissions, which is Accessibility only, and runs with the hardened runtime. [04-security.md](04-security.md) covers this in depth.
+
+### N4. Security: no data loss
+
+The app writes only its own preferences: names, settings, and which Spaces belong to which display. It never reads, moves, closes or deletes windows, apps or files. If the preferences file is corrupt, the app falls back to defaults instead of crashing.
+
+### N5. Reliability over fancy
+
+The app uses no animations beyond the system's own. It parses the private Space list defensively and verifies every switch. When the setup is incomplete, it shows a visible warning (an amber "!") instead of failing silently.
+
+### N6. Simplicity
+
+Navspaces is one small native app of about 6,500 lines of Swift, comments included (the code map is in [02-architecture.md §2.6](02-architecture.md#26-code-map)). It has no Xcode project file, no dependencies and a single build script.
+
+### N7. Coexist with Mission Control, Stage Manager and the Dock
+
+The app consists of a menu bar status item plus, only when needed, a non-activating fallback panel. Clicking either one never steals focus and never creates a Stage Manager stage. The app does not appear in the Dock or in Cmd-Tab, and the panel is left out of Mission Control's window spread.
 
 ## 1.3 Constraints
 
-- C1. macOS has "Switch to Desktop N" shortcuts only for desktops 1–16. Desktops beyond 16, and full-screen app Spaces, are reached by pressing "Move one Space left/right" the right number of times, only on the display under the pointer. That is slower and shows each step.
-- C2. The "Switch to Desktop N" keyboard shortcuts must be turned on (System Settings › Keyboard › Keyboard Shortcuts › Mission Control). macOS has no public API to change Space; pressing its own shortcut is the most reliable method that doesn't need SIP disabled.
-- C3. Accessibility permission is required to press those shortcuts programmatically. The app uses it for nothing else, and the code is small enough to verify that.
-- C4. Designed for a single-user Mac with the app installed in /Applications, built from source or downloaded from a release.
-- C5. No App Store distribution and no notarisation. The app is ad-hoc signed by CI or by whoever builds it.
+Some limits come from macOS itself rather than from choices made in this project. This section records them, because they explain behaviour that might otherwise look like a shortcoming of the app.
+
+- **C1.** macOS offers "Switch to Desktop N" shortcuts only for desktops 1–16. Desktops beyond 16, and the Spaces of full-screen apps, are reached by pressing "Move one Space left/right" the right number of times, and only on the display under the pointer. That is slower, and each step is visible.
+- **C2.** The "Switch to Desktop N" keyboard shortcuts must be turned on in System Settings › Keyboard › Keyboard Shortcuts › Mission Control. macOS has no public API for changing Space, and pressing its own shortcut is the most reliable method that doesn't require SIP to be disabled.
+- **C3.** Accessibility permission is required to press those shortcuts programmatically. The app uses it for nothing else, and the code is small enough for anyone to verify that.
+- **C4.** The app is designed for a single-user Mac, installed in /Applications, and either built from source or downloaded from a release.
+- **C5.** There is no App Store distribution and no notarisation. The app is ad-hoc signed by CI or by whoever builds it.
 
 ## 1.4 Can it be a real macOS widget (WidgetKit)?
 
-**No, not without breaking F7 and N1.** Checked against Apple's WidgetKit documentation ("Keeping a widget up to date"):
+The original wish was for a widget, so it is fair to ask why Navspaces isn't one. This section gives the answer and the reasoning behind it.
 
-- **Refresh:** WidgetKit gives a frequently viewed widget about 40–70 reloads per day, roughly one every 15–60 minutes, with timeline entries "at least about 5 minutes apart". Updating within a second of every Space change is impossible. The app could push reloads on every Space change, but those still count against the budget and get throttled.
-- **Switching:** widget buttons run an App Intent inside a sandboxed extension. Sandboxed code can't post keyboard events, and Accessibility permission can't be granted to a widget extension. So a widget can't switch Spaces by itself; it would have to launch the main app first, which steals focus and is slow.
-- **Visibility:** desktop widgets sit behind your windows. You'd only see them on an empty desktop or after "Show Desktop".
+**The answer is no, not without breaking F7 and N1.** The reasoning was checked against Apple's WidgetKit documentation ("Keeping a widget up to date"), and three problems stand in the way.
 
-**Decision:** a native app whose Spaces live in the menu bar as small square tiles (since 7 Nov 2026; before that a floating bar per display), with a floating fallback bar when macOS hides the item. It stays visible on every Space, refreshes instantly, and can switch reliably. A WidgetKit widget could be added later as an extra read-only view without changing the core.
+The first problem is refresh. WidgetKit gives a frequently viewed widget about 40–70 reloads per day, roughly one every 15–60 minutes, with timeline entries "at least about 5 minutes apart". Updating within a second of every Space change is therefore impossible. The app could push a reload on every Space change, but those reloads still count against the budget and get throttled.
+
+The second problem is switching. Widget buttons run an App Intent inside a sandboxed extension. Sandboxed code can't post keyboard events, and Accessibility permission can't be granted to a widget extension. A widget therefore can't switch Spaces by itself; it would have to launch the main app first, which steals focus and is slow.
+
+The third problem is visibility. Desktop widgets sit behind your windows, so you would see them only on an empty desktop or after "Show Desktop".
+
+**The decision** was therefore a native app whose Spaces live in the menu bar as small square tiles (since 7 Nov 2026; before that, a floating bar per display), with a floating fallback bar for when macOS hides the item. This design stays visible on every Space, refreshes instantly and switches reliably. A WidgetKit widget could still be added later as an extra, read-only view without changing the core.
 
 ## 1.5 Out of scope for v0.1
 
-- Creating, deleting or reordering Spaces (needs private write APIs or Dock scripting; risky).
-- Moving windows between Spaces by the app itself (Option-Control drag, F9, only lets macOS carry a window the user is holding).
-- Window thumbnails or titles (need Screen Recording permission; not worth the privacy cost).
-- Auto-update (deliberately excluded: updates come only from code the user can review).
-- App Store, notarisation, localisation.
+Knowing what the app will not do is as useful as knowing what it does. The following features were left out on purpose, each for the reason given:
+
+- Creating, deleting or reordering Spaces, because it needs private write APIs or Dock scripting, which is risky.
+- Moving windows between Spaces by the app itself. Option-Control drag (F9) only lets macOS carry a window that the user is holding.
+- Window thumbnails or titles, because they need Screen Recording permission, which is not worth the privacy cost.
+- Auto-update, which is deliberately excluded so that updates come only from code the user can review.
+- The App Store, notarisation and localisation.
