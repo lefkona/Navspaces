@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="168" viewBox="0 0 520 168">
+<style>
+svg{--label:#1d1d1f;--secondary:#6e6e73;--tertiary:#aeaeb2;--orange:#ff9500;--accent:#007aff;--red:#ff3b30;--amber:#a05a00;--white:#ffffff;--blue:#0a84ff;--green:#30d158;--purple:#bf5af2;--card:#ffffff;--card-line:#d2d2d7;--bar:#f2f2f7;--bar-line:#d2d2d7;--row:#f7f7f9;--row-line:#e5e5ea;--screen:#e5e5ea;--screen-line:#8e8e93;--glow:#007aff38}
+@media (prefers-color-scheme: dark){svg{--label:#f5f5f7;--secondary:#a1a1a6;--tertiary:#636366;--orange:#ff9f0a;--accent:#0a84ff;--red:#ff453a;--amber:#ffb340;--white:#ffffff;--blue:#0a84ff;--green:#30d158;--purple:#bf5af2;--card:#1e1e1e;--card-line:#3a3a3c;--bar:#2c2c2e;--bar-line:#3a3a3c;--row:#262628;--row-line:#333335;--screen:#3a3a3c;--screen-line:#8e8e93;--glow:#0a84ff38}}
+text{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
+</style>
+<rect x="0" y="0" width="520" height="30" rx="7" style="fill:var(--bar);stroke:var(--bar-line);stroke-width:1"/>
+<rect x="200.75" y="5.75" width="18.5" height="18.5" rx="3.5" style="fill:var(--orange);stroke:var(--orange);stroke-width:1.2"/>
+<text x="210" y="18.96" font-size="12" font-weight="700" text-anchor="middle" style="fill:#000000">1</text>
+<rect x="223.75" y="5.75" width="18.5" height="18.5" rx="3.5" style="fill:none;stroke:var(--label);stroke-opacity:0.45;stroke-width:1.2"/>
+<text x="233" y="18.96" font-size="12" font-weight="500" text-anchor="middle" style="fill:var(--label)">2</text>
+<rect x="246.75" y="5.75" width="18.5" height="18.5" rx="3.5" style="fill:none;stroke:var(--label);stroke-opacity:0.45;stroke-width:1.2"/>
+<text x="256" y="18.96" font-size="12" font-weight="500" text-anchor="middle" style="fill:var(--label)">3</text>
+<rect x="196" y="36" width="172" height="128" rx="8" style="fill:var(--card);stroke:var(--card-line);stroke-width:1"/>
+<text x="207" y="53.8" font-size="11" font-weight="600" text-anchor="start" style="fill:var(--secondary)">Home</text>
+<rect x="203" y="64" width="158" height="28" rx="5" style="fill:var(--glow)"/>
+<rect x="209" y="68" width="20" height="20" rx="4.4" style="fill:var(--blue)"/>
+<text x="219" y="81.63" font-size="11" font-weight="700" text-anchor="middle" style="fill:#ffffff">M</text>
+<text x="237" y="80.6" font-size="12" font-weight="400" text-anchor="start" style="fill:var(--label)">Mail</text>
+<rect x="209" y="100" width="20" height="20" rx="4.4" style="fill:var(--orange)"/>
+<text x="219" y="113.63" font-size="11" font-weight="700" text-anchor="middle" style="fill:#ffffff">N</text>
+<text x="237" y="112.6" font-size="12" font-weight="400" text-anchor="start" style="fill:var(--label)">Notes</text>
+<rect x="209" y="132" width="20" height="20" rx="4.4" style="fill:var(--purple)"/>
+<text x="219" y="145.63" font-size="11" font-weight="700" text-anchor="middle" style="fill:#ffffff">M</text>
+<text x="237" y="144.6" font-size="12" font-weight="400" text-anchor="start" style="fill:var(--label)">Music</text>
+<polygon points="216,20 216,36 220,32.5 222.8,38.5 225.4,37.4 222.7,31.4 227.5,31.4" style="fill:#ffffff;stroke:#000000;stroke-width:1;stroke-linejoin:round"/>
+</svg>

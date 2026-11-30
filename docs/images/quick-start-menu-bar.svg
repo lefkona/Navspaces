@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="520" height="62" viewBox="0 0 520 62">
+<style>
+svg{--label:#1d1d1f;--secondary:#6e6e73;--tertiary:#aeaeb2;--orange:#ff9500;--accent:#007aff;--red:#ff3b30;--amber:#a05a00;--white:#ffffff;--blue:#0a84ff;--green:#30d158;--purple:#bf5af2;--card:#ffffff;--card-line:#d2d2d7;--bar:#f2f2f7;--bar-line:#d2d2d7;--row:#f7f7f9;--row-line:#e5e5ea;--screen:#e5e5ea;--screen-line:#8e8e93;--glow:#007aff38}
+@media (prefers-color-scheme: dark){svg{--label:#f5f5f7;--secondary:#a1a1a6;--tertiary:#636366;--orange:#ff9f0a;--accent:#0a84ff;--red:#ff453a;--amber:#ffb340;--white:#ffffff;--blue:#0a84ff;--green:#30d158;--purple:#bf5af2;--card:#1e1e1e;--card-line:#3a3a3c;--bar:#2c2c2e;--bar-line:#3a3a3c;--row:#262628;--row-line:#333335;--screen:#3a3a3c;--screen-line:#8e8e93;--glow:#0a84ff38}}
+text{font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Helvetica,Arial,sans-serif}
+</style>
+<rect x="0" y="4" width="520" height="30" rx="7" style="fill:var(--bar);stroke:var(--bar-line);stroke-width:1"/>
+<text x="16" y="20.6" font-size="12" font-weight="400" text-anchor="start" style="fill:var(--secondary)">File    Edit    View    Window</text>
+<rect x="248.75" y="9.75" width="18.5" height="18.5" rx="3.5" style="fill:var(--orange);stroke:var(--orange);stroke-width:1.2"/>
+<text x="258" y="22.96" font-size="12" font-weight="700" text-anchor="middle" style="fill:#000000">1</text>
+<rect x="271.75" y="9.75" width="18.5" height="18.5" rx="3.5" style="fill:none;stroke:var(--label);stroke-opacity:0.45;stroke-width:1.2"/>
+<text x="281" y="22.96" font-size="12" font-weight="500" text-anchor="middle" style="fill:var(--label)">2</text>
+<rect x="294.75" y="9.75" width="18.5" height="18.5" rx="3.5" style="fill:none;stroke:var(--label);stroke-opacity:0.45;stroke-width:1.2"/>
+<text x="304" y="22.96" font-size="12" font-weight="500" text-anchor="middle" style="fill:var(--label)">3</text>
+<rect x="340.75" y="9.75" width="18.5" height="18.5" rx="3.5" style="fill:none;stroke:var(--label);stroke-opacity:0.45;stroke-width:1.2;stroke-dasharray:2 1.5"/>
+<text x="350" y="22.3" font-size="10" font-weight="500" text-anchor="middle" style="fill:var(--label)">FS</text>
+<text x="504" y="20.6" font-size="12" font-weight="400" text-anchor="end" style="fill:var(--label)">Wi-Fi    Sat 17:20</text>
+<text x="281" y="50" font-size="10" font-weight="500" text-anchor="middle" style="fill:var(--secondary)">your logical spaces</text>
+<text x="372" y="50" font-size="10" font-weight="500" text-anchor="start" style="fill:var(--secondary)">a full-screen app</text>
+</svg>
