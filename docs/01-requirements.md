@@ -6,27 +6,27 @@ The chapter describes Navspaces v0.1, written for macOS 26 and 27 and for people
 
 ## 1.1 Functional requirements
 
-This section lists what the app does. Each requirement starts with the original wish in its heading, followed by how it has been interpreted and how you can tell that it is met. Several requirements changed over time at the owner's request; the dates of those changes are kept so that the history stays traceable.
+This section lists what the app does. Each requirement starts with the original wish in its heading, followed by how it has been interpreted and how you can tell that it is met.
 
 ### F1. Works in a widget mode
 
-The app is always available in the macOS menu bar, on every Space. This replaced the earlier floating bars on 7 Nov 2026, at the owner's request. Where macOS doesn't show the menu bar item, a small floating bar with the same tiles stands in for it (F14). A real WidgetKit widget cannot meet F7 and N1; §1.4 explains why.
+The app is always available in the macOS menu bar, on every Space. Where macOS doesn't show the menu bar item, a small floating bar with the same tiles stands in for it (F14). A real WidgetKit widget cannot meet F7 and N1; §1.4 explains why.
 
 ### F2. A small horizontal widget divided into areas, one per display
 
-The app is one menu bar status item, laid out horizontally. On 26 Nov 2026, at the owner's request, its first group became one tile per logical space (F15), followed by the full-screen Spaces. Since 27 Nov 2026 the Spaces of unplugged displays have no tiles of their own; they stay in their logical spaces instead (F11). The Manage window shows the displays as the rows of a grid.
+The app is one menu bar status item, laid out horizontally. Its first group holds one tile per logical space (F15), followed by the full-screen Spaces. The Spaces of unplugged displays have no tiles of their own; they stay in their logical spaces instead (F11). The Manage window shows the displays as the rows of a grid.
 
 ### F3. Each area divided into Spaces, each Space a small square
 
-Each logical space gets one square tile, 20 pt in size (16 pt until 27 Nov 2026). The tile shows its number (1, 2, 3 …), or up to 2 characters that the user chose instead (Tile displayed, F15). Spaces that belong to full-screen apps appear as single tiles with a dashed outline and the letters "FS".
+Each logical space gets one square tile, 20 pt in size. The tile shows its number (1, 2, 3 …), or up to 2 characters that the user chose instead (Tile displayed, F15). Spaces that belong to full-screen apps appear as single tiles with a dashed outline and the letters "FS".
 
 ### F4. Spaces grouped by display
 
-Since 26 Nov 2026 the menu bar groups Spaces by name across displays, as logical spaces (F15), while the Manage window shows them by display, one row each. When "Displays have separate Spaces" is turned off, macOS keeps one shared list of Spaces, and the app shows it as a single row.
+The menu bar groups Spaces by name across displays, as logical spaces (F15), while the Manage window shows them by display, one row each. When "Displays have separate Spaces" is turned off, macOS keeps one shared list of Spaces, and the app shows it as a single row.
 
 ### F5. Displays and Spaces can be named
 
-Naming happens only in Manage displays and spaces, where you double-click (or right-click) a column heading, a Space or a display name. The menu bar's menu has no Rename command; that was the owner's request on 27 Nov 2026. A name can be at most 24 characters long, and an empty name brings back the default ("Desktop N", or the display name macOS uses). Names survive reboots and survive unplugging and re-plugging a display.
+Naming happens only in Manage displays and spaces, where you double-click (or right-click) a column heading, a Space or a display name. The menu bar's menu has no Rename command. A name can be at most 24 characters long, and an empty name brings back the default ("Desktop N", or the display name macOS uses). Names survive reboots and survive unplugging and re-plugging a display.
 
 ### F6. The widget displays the names
 
@@ -38,9 +38,9 @@ One click on a logical space switches every display that has a Space in it. The 
 
 ### F8. The current Space is highlighted
 
-The highlight is seen from the display you're working on, which is the one showing the focused Space. The logical space (or single Space) that this display shows is strong orange. Logical spaces that only other displays show are pale orange, which tells you that the displays differ (the owner's rule, 26 Nov 2026). Because macOS shows one picture of the item on every menu bar, all menu bars use the view of the focused display.
+The highlight is seen from the display you're working on, which is the one showing the focused Space. The logical space (or single Space) that this display shows is strong orange. Logical spaces that only other displays show are pale orange, which tells you that the displays differ. Because macOS shows one picture of the item on every menu bar, all menu bars use the view of the focused display.
 
-The Manage window works differently: it colours each Space on its own terms. A Space is strong when it is the one on screen, which also applies to a disconnected display's Space wherever macOS moved it, and pale when another Space of its logical space is on screen (27 Nov 2026). In both places the highlight is worked out from what macOS shows, not from how the switch was clicked. A failed switch shows a red ring.
+The Manage window works differently: it colours each Space on its own terms. A Space is strong when it is the one on screen, which also applies to a disconnected display's Space wherever macOS moved it, and pale when another Space of its logical space is on screen. In both places the highlight is worked out from what macOS shows, not from how the switch was clicked. A failed switch shows a red ring.
 
 ### F9. Option-Control drag a window to a Space (opt-in)
 
@@ -50,7 +50,7 @@ Only that one display switches. A logical space that has no Space on that displa
 
 ### F10. Apps on a Space shown on hover
 
-When the pointer rests on a tile for 0.35 s, a column appears under it. The column starts with the Space's full name and then lists one row (icon and name) for every app with a window on that Space, front-most first. Since 27 Nov 2026 it lists every app, and the column scrolls when it is taller than the room on screen. The list is read fresh on every hover, and nothing is stored.
+When the pointer rests on a tile for 0.35 s, a column appears under it. The column starts with the Space's full name and then lists one row (icon and name) for every app with a window on that Space, front-most first. It lists every app, and the column scrolls when it is taller than the room on screen. The list is read fresh on every hover, and nothing is stored.
 
 The setting "Show apps on hover" in Manage displays and spaces › Advanced controls the feature and is on by default. The column shows only app names and icons, never window titles, so it needs no Screen Recording permission. It stays open while the pointer is on it, and each app row glows under the pointer. Clicking a row switches to that Space and brings the app to the front, just as a click in the Dock would.
 
@@ -58,19 +58,19 @@ The setting "Show apps on hover" in Manage displays and spaces › Advanced cont
 
 The app remembers which Spaces belong to which display. When a display is unplugged, macOS moves its Spaces onto a connected display. The app can't prevent that, but it keeps those Spaces grouped under the unplugged display's name, and in the app's memory they don't join the display that now hosts them.
 
-Since 27 Nov 2026, at the owner's request, these Spaces stay in their logical spaces as the unplugged display's cells and have no tiles of their own. Hovering a logical tile lists their apps under the unplugged display's name, faded, and clicking such an app goes to that Space. In that case the column also starts with one tile per display, connected and unplugged alike, one per line, and each of these display tiles goes to that display's Space. A click on the logical tile itself switches only connected displays, each to its own Space; a logical space that only unplugged displays have switches its Space where macOS put it. A host display that is showing one of these Spaces counts as showing that logical space.
+These Spaces stay in their logical spaces as the unplugged display's cells and have no tiles of their own. Hovering a logical tile lists their apps under the unplugged display's name, faded, and clicking such an app goes to that Space. In that case the column also starts with one tile per display, connected and unplugged alike, one per line, and each of these display tiles goes to that display's Space. A click on the logical tile itself switches only connected displays, each to its own Space; a logical space that only unplugged displays have switches its Space where macOS put it. A host display that is showing one of these Spaces counts as showing that logical space.
 
 The menu item "Manage displays and spaces" opens a normal window that can be closed, minimised and resized. It shows the connected displays as a grid (F15) in macOS's display order, with the menu-bar display first, followed by a bar for every disconnected display, each with a Forget button. All name cells share one width, and all Space cells share another. Clicking a Space switches to it and hovering shows its apps, just as in the menu bar; after the switch, the window keeps the focus.
 
 A disconnected display's Space can be dragged onto the row of the connected display it now sits on, which moves it into that display's group. Moving only changes the app's grouping. macOS gives apps no way to move a Space to another display, so a Space can only go to the display macOS already put it on. While the window is open, Command-Z and Shift-Command-Z undo and redo renames, moves and Forget. Whether a display's first Space is shown follows F16.
 
-At the bottom of the window, an Advanced section holds the app's on/off settings as tick boxes: floating bar, apps on hover, Option-Control drag and launch at login. They moved there from the menu on 27 Nov 2026 at the owner's request. The window shows on every desktop.
+At the bottom of the window, an Advanced section holds the app's on/off settings as tick boxes: floating bar, apps on hover, Option-Control drag and launch at login. The window shows on every desktop.
 
 Two things are not kept. The grouping of a display's first desktop is lost after the Mac restarts, because macOS gives that desktop no lasting identifier. Grouping is also not kept when shared Spaces are used ("Displays have separate Spaces" turned off).
 
 ### F12. Help
 
-The menu has a "Help" submenu with two items. "Current release" shows the version and what's in this release, and "User manual" opens a read-only window that explains how to use the app, how to navigate, the shortcuts and the features. The manual opens with a five-step quick start with pictures (added 29 Nov 2026 at the owner's request) and includes a picture of every tile look. It is built into the app, works offline and matches docs/08-user-manual.md. The app draws the pictures itself, without image files, and `docs/images` holds the same pictures as SVGs generated from the same description.
+The menu has a "Help" submenu with two items. "Current release" shows the version and what's in this release, and "User manual" opens a read-only window that explains how to use the app, how to navigate, the shortcuts and the features. The manual opens with a five-step quick start with pictures and includes a picture of every tile look. It is built into the app, works offline and matches docs/08-user-manual.md. The app draws the pictures itself, without image files, and `docs/images` holds the same pictures as SVGs generated from the same description.
 
 ### F13. Fresh tiles after display changes
 
@@ -82,15 +82,15 @@ The item is narrow, can't be dragged out of the menu bar, and remembers where th
 
 ### F15. Logical spaces
 
-Logical spaces were added on 26 Nov 2026 at the owner's request. Spaces with the same name (ignoring case) on different displays form one logical space, and nothing extra is stored to achieve this. Logical spaces are numbered in the order their names first appear, starting with the main display and following Mission Control's order. A Space without a custom name is a logical space of its own, and a second Space with the same name on the same display also gets its own.
+Spaces with the same name (ignoring case) on different displays form one logical space, and nothing extra is stored to achieve this. Logical spaces are numbered in the order their names first appear, starting with the main display and following Mission Control's order. A Space without a custom name is a logical space of its own, and a second Space with the same name on the same display also gets its own.
 
-Manage displays and spaces shows the logical spaces as a grid, with one column per logical space and one row per display, and a "Not assigned – <display>" cell where a display has none. Each column heading has three rows: Tile number, Tile name and Tile displayed. Tile displayed (added 26 Nov 2026 at the owner's request) holds up to 2 characters, for example H for Home, which the menu bar tile shows instead of the number; the number itself doesn't change, and an empty field shows the number. This value is stored under the logical space's name and moves along when the logical space is renamed.
+Manage displays and spaces shows the logical spaces as a grid, with one column per logical space and one row per display, and a "Not assigned – <display>" cell where a display has none. Each column heading has three rows: Tile number, Tile name and Tile displayed. Tile displayed holds up to 2 characters, for example H for Home, which the menu bar tile shows instead of the number; the number itself doesn't change, and an empty field shows the number. This value is stored under the logical space's name and moves along when the logical space is renamed.
 
 In the grid, a click on a heading switches all displays, and a click on a Space switches its own display. You can rename a heading, which renames every Space in the column, or a single Space. Dragging a Space onto "Not assigned" in its own row gives it that column's name. All of this can be undone and redone.
 
 ### F16. First Space of each display
 
-The first Space of each display is shown on the built-in display and hidden on external displays (the owner's rule, 26 Nov 2026). This applies in the menu bar, in the logical spaces and in the Manage window. It can be changed only in the preferences file, through `firstSpaceBuiltIn` and `firstSpaceExternal`, set with `defaults write`; this replaces the earlier per-display "Show first Space" checkbox. Unplugged displays remember whether they were built-in.
+The first Space of each display is shown on the built-in display and hidden on external displays. This applies in the menu bar, in the logical spaces and in the Manage window. It can be changed only in the preferences file, through `firstSpaceBuiltIn` and `firstSpaceExternal`, set with `defaults write`. Unplugged displays remember whether they were built-in.
 
 ## 1.2 Non-functional requirements
 
@@ -146,7 +146,7 @@ The second problem is switching. Widget buttons run an App Intent inside a sandb
 
 The third problem is visibility. Desktop widgets sit behind your windows, so you would see them only on an empty desktop or after "Show Desktop".
 
-**The decision** was therefore a native app whose Spaces live in the menu bar as small square tiles (since 7 Nov 2026; before that, a floating bar per display), with a floating fallback bar for when macOS hides the item. This design stays visible on every Space, refreshes instantly and switches reliably. A WidgetKit widget could still be added later as an extra, read-only view without changing the core.
+**The decision** was therefore a native app whose Spaces live in the menu bar as small square tiles, with a floating fallback bar for when macOS hides the item. This design stays visible on every Space, refreshes instantly and switches reliably. A WidgetKit widget could still be added later as an extra, read-only view without changing the core.
 
 ## 1.5 Out of scope for v0.1
 

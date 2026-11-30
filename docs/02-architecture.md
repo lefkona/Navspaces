@@ -37,9 +37,9 @@ With the data and the switching settled, the remaining question was where the ti
 
 A WidgetKit desktop widget was **rejected**. It can't refresh more often than about every 15 minutes, can't post keystrokes because it runs in a sandbox, and sits hidden behind windows; 01-requirements §1.4 gives the details.
 
-A menu bar status item with small square tiles was **chosen** on 7 Nov 2026, replacing the floating bars at the owner's request. It is always where the user looks, takes no desktop space, and stays narrow because it shows numbers only. It is a single `NSStatusItem` whose button holds a self-drawn `SpaceTilesView`, and `NavspacesCore/MenuBarGeometry` maps clicks to tiles. Because macOS may hide the item (when there is no room, beside the notch, or when the menu bar is hidden), a fallback panel stands in.
+A menu bar status item with small square tiles was **chosen**. It is always where the user looks, takes no desktop space, and stays narrow because it shows numbers only. It is a single `NSStatusItem` whose button holds a self-drawn `SpaceTilesView`, and `NavspacesCore/MenuBarGeometry` maps clicks to tiles. Because macOS may hide the item (when there is no room, beside the notch, or when the menu bar is hidden), a fallback panel stands in.
 
-A floating `NSPanel` with AppKit views was used before 7 Nov 2026 for one bar per display. It now serves only the fallback bar, the apps column and messages. These panels are non-activating, so they never steal focus, and they appear on all Spaces.
+A floating `NSPanel` with AppKit views serves only the fallback bar, the apps column and messages. These panels are non-activating, so they never steal focus, and they appear on all Spaces.
 
 ### Language, build and dependencies
 

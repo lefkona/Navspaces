@@ -4,7 +4,7 @@ This chapter records the results of the security tests planned in [04-security.m
 
 ## 7.1 Automated (GitHub Actions, macOS 26.6.2, Xcode 26.6, Swift 6.3.3), 19 Oct 2026
 
-The automated checks were the first to run, so their results come first. The results below come from the first CI runs on `main` on 19 Oct 2026. CI repeats these checks on every push (Actions tab › CI), and both the unit test suite and `source-check.sh` (C13–C15) have grown since then.
+The automated checks come first. The results below were recorded from a CI run on `main` on 19 Oct 2026. CI repeats these checks on every push (Actions tab › CI), with the full current unit test suite and every `source-check.sh` rule, including C13–C15.
 
 | Control | Check | Result |
 |---|---|---|

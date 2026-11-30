@@ -14,11 +14,11 @@ Menu bar, two displays, three logical spaces (Home, Music, Tech) and a full-scre
     └ logical ┘  └ FS ┘
 ```
 
-The item holds one small square tile for each logical space, which is a set of Spaces with the same name on different displays. Each tile is 20 pt, inside the 22 pt that macOS gives menu bar items (the menu bars themselves are about 30 pt, or 33 pt beside the notch); until 27 Nov 2026 the tiles were 16 pt. The tiles sit 3 pt apart and are numbered 1, 2, 3 … in the order the names first appear, starting with the main display and following Mission Control's order. A logical space with a Tile displayed value shows those 1–2 characters instead of its number, drawn smaller if they are too wide for the square.
+The item holds one small square tile for each logical space, which is a set of Spaces with the same name on different displays. Each tile is 20 pt, inside the 22 pt that macOS gives menu bar items (the menu bars themselves are about 30 pt, or 33 pt beside the notch). The tiles sit 3 pt apart and are numbered 1, 2, 3 … in the order the names first appear, starting with the main display and following Mission Control's order. A logical space with a Tile displayed value shows those 1–2 characters instead of its number, drawn smaller if they are too wide for the square.
 
 The tiles for full-screen app Spaces come next, 9 pt further along. They have a dashed outline and the letters "FS", and each one switches only its own display.
 
-Spaces of an unplugged display that macOS moved onto a connected display have no tiles of their own (since 27 Nov 2026, at the owner's request); instead, they stay in their logical spaces. When you hover a logical tile, their apps are listed under the unplugged display's name, which is faded (`tertiaryLabelColor`, while connected displays' names use `secondaryLabelColor`), and clicking one of those apps goes to that Space. Such a column also starts, under the logical space's name, with display tiles. There is one per display with a Space in the logical space, one per line, as wide as the column and in section order. The unplugged display's name is faded, the tile for the Space on screen now is strong orange, and each tile glows under the pointer. Clicking a display tile switches to that display's Space.
+Spaces of an unplugged display that macOS moved onto a connected display have no tiles of their own; instead, they stay in their logical spaces. When you hover a logical tile, their apps are listed under the unplugged display's name, which is faded (`tertiaryLabelColor`, while connected displays' names use `secondaryLabelColor`), and clicking one of those apps goes to that Space. Such a column also starts, under the logical space's name, with display tiles. There is one per display with a Space in the logical space, one per line, as wide as the column and in section order. The unplugged display's name is faded, the tile for the Space on screen now is strong orange, and each tile glows under the pointer. Clicking a display tile switches to that display's Space.
 
 A click on the logical tile itself switches only connected displays, each to its own Space. A logical space that only unplugged displays have switches its Space where macOS put it. When a host display is showing an unplugged display's Space, it counts as showing that logical space for the highlight. The full-screen Spaces of unplugged displays are ordinary FS tiles.
 
@@ -36,7 +36,7 @@ The app therefore watches for this. Whenever the item has been off screen for 1 
 
 The highlight tells you which logical space each display is showing. This section explains how it is worked out and what each look means.
 
-The current scheme replaced the earlier blue focused/current pair on 26 Nov 2026, together with logical spaces. Because macOS shows one picture of the item on every display's menu bar, the colours are seen from the display you're working on. The Manage window, by contrast, colours each Space on its own terms: strong when it is the one on screen (which also applies to a disconnected display's Space, wherever macOS moved it), and pale when another Space of its logical space is on screen (27 Nov 2026).
+Because macOS shows one picture of the item on every display's menu bar, the colours are seen from the display you're working on. The Manage window, by contrast, colours each Space on its own terms: strong when it is the one on screen (which also applies to a disconnected display's Space, wherever macOS moved it), and pale when another Space of its logical space is on screen.
 
 | State | Look |
 |---|---|
@@ -92,7 +92,7 @@ Menu › Help › User manual opens a normal, read-only window with the user man
 
 ### The menu
 
-The menu lists Manage displays and spaces first, with a separator under it. Since 27 Nov 2026 renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", and Quit.
+The menu lists Manage displays and spaces first, with a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", and Quit.
 
 ### Keyboard
 
