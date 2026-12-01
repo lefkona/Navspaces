@@ -292,19 +292,19 @@ The name of a display's first desktop follows the display, because macOS gives t
 /// What Help › Current release shows besides the version number.
 public enum ReleaseNotes {
     public static let highlights = [
-        "User manual: a five-step quick start with pictures, and a picture of every tile look.",
         "Logical spaces: Spaces with the same name on different displays share one tile; one click switches every display.",
-        "Tile displayed: show a letter (H for Home) on a tile instead of its number, set in Manage displays and spaces.",
-        "The on/off settings moved from the menu to Manage displays and spaces › Advanced.",
-        "An unplugged display's Spaces stay in their logical spaces: no extra tiles, and their apps show on hover under its faded name.",
-        "Hover a logical space with an unplugged display's Space: a tile per display takes you to that display's Space.",
         "Option-click a tile to switch only the display whose menu bar you clicked.",
         "Orange highlight: strong for the number the display you're working on shows, pale for numbers only other displays show.",
+        "Tile displayed: show a letter (H for Home) on a tile instead of its number, set in Manage displays and spaces.",
+        "Rest on a tile to see its apps; click an app to switch there and bring it forward.",
         "Manage displays and spaces is a grid: one column per logical space, one row per display, with renames, drag and undo.",
+        "The on/off settings are in Manage displays and spaces › Advanced.",
+        "An unplugged display's Spaces stay in their logical spaces: no extra tiles, and their apps show on hover under its faded name.",
+        "Hover a logical space with an unplugged display's Space: a tile per display takes you to that display's Space.",
         "Option-Control-drag a window onto a tile to move it to that Space (off until turned on).",
         "First Spaces: shown on the built-in display, hidden on external displays; changeable in the preferences file.",
-        "Rest on a tile to see its apps; click an app to switch there and bring it forward. Readable in Dark mode again.",
         "A small floating bar stands in whenever macOS hides the menu bar item (can be turned off).",
-        "Help menu with this note and the user manual.",
+        "Works in light and dark mode.",
+        "Help menu with this note and a user manual: a five-step quick start with pictures, and a picture of every tile look.",
     ]
 }
