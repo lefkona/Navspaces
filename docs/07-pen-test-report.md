@@ -1,10 +1,10 @@
 # 7. Pen-test report: v0.1.0
 
-Plan: [04-security.md §4.5](04-security.md). Commands: [06-operations.md §6.8](06-operations.md).
+This chapter records the results of the security tests planned in [04-security.md §4.5](04-security.md), using the commands in [06-operations.md §6.8](06-operations.md). It shows what has been verified so far, what still has to be checked on a real Mac, what was found and fixed, and which risks are accepted. Read it to judge how much of the security design has been proven rather than merely promised.
 
 ## 7.1 Automated (GitHub Actions, macOS 26.6.2, Xcode 26.6, Swift 6.3.3), 19 Oct 2026
 
-These results are from the first CI runs on `main` on 19 Oct 2026. CI repeats the checks on every push (Actions tab › CI); the unit test suite and `source-check.sh` (C13–C15) have grown since.
+The automated checks come first. The results below were recorded from a CI run on `main` on 19 Oct 2026. CI repeats these checks on every push (Actions tab › CI), with the full current unit test suite and every `source-check.sh` rule, including C13–C15.
 
 | Control | Check | Result |
 |---|---|---|
@@ -19,6 +19,8 @@ These results are from the first CI runs on `main` on 19 Oct 2026. CI repeats th
 | C11 | CodeQL 2.27.2, security-and-quality queries on all app and core sources | PASS: 0 error-level findings |
 
 ## 7.2 Manual on a real Mac (macOS 27): not yet recorded
+
+CI can't click tiles or watch Spaces change, so the remaining tests need a real Mac. None of them has been recorded yet; the empty boxes below are waiting for those results.
 
 | ID | Test | Result | Notes |
 |---|---|---|---|
@@ -39,7 +41,7 @@ These results are from the first CI runs on `main` on 19 Oct 2026. CI repeats th
 | P15 | Apps column clicks | ☐ | |
 | P16 | Fallback bar scope | ☐ | |
 
-Functional checks on macOS 27 at the same time:
+The same session on macOS 27 should also confirm that the app behaves as designed. These functional checks are:
 
 | Check | Result |
 |---|---|
@@ -53,6 +55,8 @@ Functional checks on macOS 27 at the same time:
 
 ## 7.3 Findings
 
+The testing so far turned up two problems, both in the build pipeline rather than in the app, and both are fixed. The automated tests found no security problems in the app code.
+
 | # | Severity | Finding | Status |
 |---|---|---|---|
 | 1 | Low (build only) | `security-check.sh` misread `otool` output for universal binaries and failed the build | Fixed in CI before release |
@@ -61,8 +65,10 @@ Functional checks on macOS 27 at the same time:
 
 ## 7.4 Residual risks (accepted for v0.1)
 
-1. **Private API.** A future macOS could change `CGSCopyManagedDisplaySpaces`. Impact: the menu bar item shows only the amber "!"; no crash, no data loss.
-2. **Accessibility is powerful.** Mitigated by code size (about 6,500 lines of Swift including comments), the key allow-list, no event reading, hardened runtime, and CI binary checks. Review any future change to `KeyPoster`.
+No design removes every risk. These five remain, and each has been accepted for v0.1 for the reason given:
+
+1. **Private API.** A future macOS could change `CGSCopyManagedDisplaySpaces`. The impact is limited: the menu bar item would show only the amber "!", with no crash and no data loss.
+2. **Accessibility is powerful.** This risk is reduced by the small size of the code (about 6,500 lines of Swift including comments), the key allow-list, the absence of any event reading, the hardened runtime and the CI binary checks. Any future change to `KeyPoster` should be reviewed with care.
 3. **Not notarised.** Downloads need the quarantine flag removed. Building from source avoids this.
-4. **Ad-hoc signature.** Accessibility must be re-granted after each update unless you sign with your own certificate (06-operations §6.4).
+4. **Ad-hoc signature.** Accessibility must be granted again after each update, unless you sign with your own certificate (06-operations §6.4).
 5. **CI isn't a real macOS 27 desktop.** Switching, highlighting and Stage Manager behaviour can only be verified on a real Mac (§7.2).

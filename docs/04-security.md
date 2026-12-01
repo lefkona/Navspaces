@@ -1,6 +1,10 @@
 # 4. Security: threat model, controls and pen-test plan
 
+This chapter explains how Navspaces is kept safe. It starts with what there is to protect, describes every way the app could be reached or misused, matches each threat with the control that answers it, and ends with the tests that prove the controls work. Security is the project's first priority, so this chapter is the one to read before any change that touches input, windows, files, the build or permissions.
+
 ## 4.1 What there is to protect
+
+Before looking at threats, it helps to be clear about what an attacker could gain or what a bug could damage. Four things matter, and the first matters most:
 
 | Asset | Why it matters |
 |---|---|
@@ -10,6 +14,8 @@
 | Your Space and display names | Low value, but should not leak (they can hint at what you work on). |
 
 ## 4.2 Attack surface (v0.1)
+
+An attacker can only reach the app through the ways it connects to the rest of the system. This section lists every such connection and states whether it exists. Most of the answers are "no", and that is by design.
 
 | Surface | Present? |
 |---|---|
@@ -28,25 +34,41 @@
 
 ## 4.3 Threats (STRIDE) and controls
 
-| # | Threat | Control |
-|---|---|---|
-| T1 | **Code injection into the app** to borrow its Accessibility permission (`DYLD_INSERT_LIBRARIES`, malicious plugin) | Hardened runtime on (`--options runtime`), no entitlements that weaken it (no `disable-library-validation`, no `allow-dyld-environment-variables`, no `get-task-allow`). App loads no plugins or bundles. CI fails if the binary isn't signed this way. |
-| T2 | **Tampered binary** (swapped build, CI compromise) | Build only from source you can read; GitHub Actions pinned to full commit SHAs; SHA-256 published with each build and printed in the CI log; releases also carry a build provenance attestation; building from source on your Mac remains the strongest option; macOS TCC ties the Accessibility grant to the code signature, so a swapped binary loses the permission. |
-| T3 | **Keystroke abuse** (the app made to type something other than a Space shortcut) | `KeyPoster` can only post key codes that come from your own Mission Control shortcut settings (IDs 79, 81, 118–133) or Apple's documented defaults; anything else is rejected. One switch at a time; clicks during a switch are ignored; at most 32 key presses per switch. |
-| T4 | **Malicious names** (very long, control characters, right-to-left override spoofing, format strings) | `NameSanitizer.sanitize`: strip control characters, Unicode bidi overrides and isolates (U+202A–U+202E, U+2066–U+2069) and zero-width characters, collapse whitespace, trim, cut to 24 characters (by grapheme; Tile displayed: 2). Names are only ever displayed as plain text; never interpreted. Unit-tested. |
-| T5 | **Tampered preferences file** (another process writes junk) | On load, every value is type-checked and re-sanitised; invalid entries are dropped; at most 256 entries; invalid values fall back to defaults. Any local process running as you could already do worse, so this is about not crashing, not about trust. |
-| T6 | **Private API changes shape** in a macOS update | Parser checks every type, skips unknown entries, never force-unwraps; if nothing usable is returned the menu bar item shows only the amber **!**. Unit tests cover malformed input. |
-| T7 | **Data loss**: windows stranded or files changed | The app never moves, closes or hides windows and never touches files except its own preferences. Switching uses macOS's own shortcuts, so macOS's own logic decides what's shown. Rejected `CGSManagedDisplaySetCurrentSpace` for exactly this reason. |
-| T8 | **Information disclosure** of names | Names stay in the app's own preferences; no logging of names; no network. Unified log messages contain only counts and error codes. |
-| T9 | **Supply chain** (dependency or CI) | Zero dependencies. Workflows use least privilege (`permissions: contents: read` by default), no secrets, no `pull_request_target`, no self-hosted runners. Dependabot watches only GitHub Actions pins. CodeQL scans the Swift code. |
-| T10 | **Denial of service** (flood of Space-change notifications, display hot-plugging) | Refreshes are coalesced (at most one read per 100 ms); redraw only when the snapshot actually changed. |
-| T11 | **Elevation** | App runs as you, never asks for admin rights, installs no helpers, launch agents or daemons (launch at login uses Apple's `SMAppService.mainApp`, which you can see and turn off in System Settings › General › Login Items). |
-| T12 | **Unintended switch** while dragging (Option-Control drag) | Off by default; needs the left button, Option and Control held together and the pointer resting 0.4 s on a tile; switches only the display under the pointer; fires once per tile visit; presses only the allowed Switch to Desktop shortcut, the same as a click. |
-| T13 | **Information disclosure** (hover icons reveal which apps are open) | Shown only on your own screen, only while you hover; read fresh each time, never stored or logged; only app names and icons, never window titles or contents. Can be turned off in Manage displays and spaces › Advanced. |
-| T14 | **Unintended app activation** (apps column) | Only on a click on an app row; brings that app to the front through the public `NSRunningApplication` API, as a Dock click does; never quits, hides or changes the app or its windows. Only `AppActivator` may do it (`source-check.sh`). |
-| T15 | **Documentation pictures** (`docs/images/*.svg` shown on GitHub) | Generated by the unit tests from the same shapes the app draws; plain SVG with inline styles, no scripts, links or external files (checked by `ManualFigureTests`). Not part of the app. |
+With the assets and the attack surface known, this section goes through the threats one by one, using the STRIDE categories (spoofing, tampering, repudiation, information disclosure, denial of service and elevation of privilege). Each threat is followed by the control that answers it. The numbers T1–T15 are used elsewhere in the documentation.
+
+**T1. Code injection into the app**, to borrow its Accessibility permission (for example through `DYLD_INSERT_LIBRARIES` or a malicious plugin). The hardened runtime is on (`--options runtime`), and the app has no entitlements that weaken it: no `disable-library-validation`, no `allow-dyld-environment-variables` and no `get-task-allow`. The app loads no plugins or bundles, and CI fails if the binary isn't signed this way.
+
+**T2. A tampered binary**, from a swapped build or a compromised CI. The defence starts with building only from source you can read. GitHub Actions are pinned to full commit SHAs, and the SHA-256 of each build is published and printed in the CI log; releases also carry a build provenance attestation. Building from source on your own Mac remains the strongest option. Finally, macOS TCC ties the Accessibility grant to the code signature, so a swapped binary loses the permission.
+
+**T3. Keystroke abuse**, in which the app is made to type something other than a Space shortcut. `KeyPoster` can only post key codes that come from your own Mission Control shortcut settings (IDs 79, 81 and 118–133) or from Apple's documented defaults, and it rejects anything else. Only one switch runs at a time, clicks during a switch are ignored, and a switch presses at most 32 keys.
+
+**T4. Malicious names**, such as very long names, control characters, right-to-left override spoofing or format strings. `NameSanitizer.sanitize` strips control characters, Unicode bidi overrides and isolates (U+202A–U+202E, U+2066–U+2069) and zero-width characters. It then collapses whitespace, trims the name and cuts it to 24 characters, counted by grapheme (2 for Tile displayed). Names are only ever displayed as plain text and never interpreted. This is unit-tested.
+
+**T5. A tampered preferences file**, where another process writes junk. On load, every value is type-checked and sanitised again, invalid entries are dropped, the number of entries is capped at 256, and invalid values fall back to defaults. Any local process running as you could already do worse, so this control is about not crashing rather than about trust.
+
+**T6. The private API changes shape** in a macOS update. The parser checks every type, skips unknown entries and never force-unwraps. If nothing usable is returned, the menu bar item shows only the amber **!**. Unit tests cover malformed input.
+
+**T7. Data loss**, meaning windows stranded or files changed. The app never moves, closes or hides windows, and it never touches files except its own preferences. Switching uses macOS's own shortcuts, so macOS's own logic decides what is shown. `CGSManagedDisplaySetCurrentSpace` was rejected for exactly this reason.
+
+**T8. Information disclosure of names.** Names stay in the app's own preferences, names are never logged, and there is no network. Unified log messages contain only counts and error codes.
+
+**T9. The supply chain**, through a dependency or CI. The app has zero dependencies. Workflows use least privilege (`permissions: contents: read` by default), no secrets, no `pull_request_target` and no self-hosted runners. Dependabot watches only the GitHub Actions pins, and CodeQL scans the Swift code.
+
+**T10. Denial of service**, from a flood of Space-change notifications or display hot-plugging. Refreshes are coalesced, so there is at most one read per 100 ms, and the app redraws only when the snapshot actually changed.
+
+**T11. Elevation of privilege.** The app runs as you, never asks for admin rights, and installs no helpers, launch agents or daemons. Launch at login uses Apple's `SMAppService.mainApp`, which you can see and turn off in System Settings › General › Login Items.
+
+**T12. An unintended switch while dragging** (Option-Control drag). The feature is off by default. It needs the left button, Option and Control held together and the pointer resting for 0.4 s on a tile. It switches only the display under the pointer, fires once per tile visit, and presses only the allowed Switch to Desktop shortcut, the same as a click.
+
+**T13. Information disclosure through the hover icons**, which reveal which apps are open. The icons are shown only on your own screen and only while you hover. They are read fresh each time and never stored or logged, and they consist only of app names and icons, never window titles or contents. The feature can be turned off in Manage displays and spaces › Advanced.
+
+**T14. Unintended app activation** from the apps column. An app is activated only when you click its row. The app is then brought to the front through the public `NSRunningApplication` API, just as a Dock click does, and it is never quit, hidden or changed, and neither are its windows. Only `AppActivator` may do this, which `source-check.sh` enforces.
+
+**T15. The documentation pictures** (`docs/images/*.svg`, shown on GitHub). They are generated by the unit tests from the same shapes the app draws, as plain SVG with inline styles and no scripts, links or external files, which `ManualFigureTests` checks. They are not part of the app.
 
 ## 4.4 Security controls checklist (each one is checked somewhere)
+
+A control is only worth something if it is checked. This section lists every control, numbered C1–C15, together with the place where it is verified, so that none of them rests on good intentions alone.
 
 | ID | Control | Where checked |
 |---|---|---|
@@ -68,9 +90,11 @@
 
 ## 4.5 Pen-test plan
 
-Automated (run by CI on a macOS 26 runner): C1–C8 and C11–C15, plus a launch smoke test that fails if the app opens any socket.
+The checklist above says where each control is checked; this section describes the tests themselves. Some run automatically on every build, and the rest need a real Mac and a person.
 
-Manual (on a real Mac with macOS 26 or 27; about 20 minutes; exact commands in `docs/06-operations.md` §6.8):
+The automated tests run in CI on a macOS 26 runner. They cover C1–C8 and C11–C15, plus a launch smoke test that fails if the app opens any socket.
+
+The manual tests run on a real Mac with macOS 26 or 27 and take about 20 minutes. The exact commands are in `docs/06-operations.md` §6.8.
 
 | ID | Test | Pass when |
 |---|---|---|
@@ -91,4 +115,4 @@ Manual (on a real Mac with macOS 26 or 27; about 20 minutes; exact commands in `
 | P15 | **Apps column clicks:** hover a tile, move into the column, hover each row, click one; repeat for a Space on another display | Rows glow one at a time; nothing happens on hover alone; a click shows that Space and brings only that app to the front; no app quits, hides or loses a window |
 | P16 | **Fallback bar scope:** make the menu bar item disappear (open a full-screen app; or fill the menu bar), then bring it back | The fallback bar appears after about a second, takes no focus, switches like the item and goes away when the item is back; nothing else changes |
 
-Results are recorded in `docs/07-pen-test-report.md`.
+The results are recorded in `docs/07-pen-test-report.md`.
