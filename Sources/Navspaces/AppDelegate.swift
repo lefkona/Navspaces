@@ -112,7 +112,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev"
     }
 
-    /// Help › Current release: the version and what's new.
+    /// Help › Current release: the version and what's in it.
     @objc private func showRelease() {
         let alert = NSAlert()
         alert.messageText = "Navspaces \(version)"
