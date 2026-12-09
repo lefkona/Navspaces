@@ -195,6 +195,7 @@ This target holds the logic that decides what the app shows and does. None of it
 | `DisplayOverview.swift` | What the Manage window lists: connected and disconnected displays with their Spaces |
 | `FirstSpaceRule.swift` | Whether a display's first Space is shown (`firstSpaceBuiltIn`, `firstSpaceExternal`) |
 | `MenuBarGeometry.swift` | Tile positions in the menu bar item, which tile a click hits, where the apps column goes, Option-click rule |
+| `BuildID.swift` | The build id shown in the menu (`<release>_yyyymmddhh24miss`), validated from the Info.plist |
 | `WindowPlacement.swift` | Where the Manage and manual windows open: on the display under the pointer, keeping their last frame when it is already there |
 | `DragArming.swift` | When an Option-Control drag over a tile switches (0.4 s rest, once per visit) |
 | `SpaceApps.swift` | Picks normal app windows out of the window list; which apps are on a Space |

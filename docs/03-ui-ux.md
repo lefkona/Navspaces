@@ -92,7 +92,7 @@ Menu › Help › User manual opens a normal, read-only window with the user man
 
 ### The menu
 
-The menu lists Manage displays and spaces first, in bold with the system's two-displays symbol (`display.2`) to its left, and a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", and Quit.
+The menu lists Manage displays and spaces first, in bold with the system's two-displays symbol (`display.2`) to its left, and a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", a build line ("Build 0.1.0_20261209232807": the release and the local time `scripts/bundle.sh` built it, from `NavspacesBuildID` in the Info.plist; left out when missing or malformed), and Quit.
 
 ### Keyboard
 

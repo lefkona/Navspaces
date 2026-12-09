@@ -98,6 +98,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let info = NSMenuItem(title: "Navspaces \(version) · no network access", action: nil, keyEquivalent: "")
         info.isEnabled = false
         menu.addItem(info)
+        if let buildID = BuildID.validated(Bundle.main.object(forInfoDictionaryKey: BuildID.infoKey)) {
+            let build = NSMenuItem(title: "Build \(buildID)", action: nil, keyEquivalent: "")
+            build.isEnabled = false
+            menu.addItem(build)
+        }
         add(menu, "Quit Navspaces", #selector(quit), key: "q")
     }
 

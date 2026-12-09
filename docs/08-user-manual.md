@@ -192,7 +192,7 @@ This section gathers every shortcut from the sections above in one list, for qui
 
 ## The menu
 
-The menu is deliberately short. **Manage displays and spaces** comes first, on its own, in bold and with a small two-displays icon, because renaming and the on/off settings (in its Advanced section) live there. Below a line come **Setup check…**, **Refresh now** and **Help**, and then **Quit Navspaces**.
+The menu is deliberately short. **Manage displays and spaces** comes first, on its own, in bold and with a small two-displays icon, because renaming and the on/off settings (in its Advanced section) live there. Below a line come **Setup check…**, **Refresh now** and **Help**, and then, greyed, the version and the build (for example Build 0.1.0_20261209232807: the release and when it was built), and **Quit Navspaces**.
 
 ## Privacy and limits
 
