@@ -65,4 +65,9 @@ codesign --verify --strict --verbose=2 "$APP"
 
 (cd build && rm -f Navspaces.zip && ditto -c -k --keepParent Navspaces.app Navspaces.zip)
 shasum -a 256 build/Navspaces.zip | tee build/Navspaces.zip.sha256
-echo "Built $APP ($BUILD_ID)"
+# The build id's last 4 digits (minutes and seconds) in bold, on a terminal only.
+if [[ -t 1 ]]; then
+  echo "Built $APP (${BUILD_ID%????}$(tput bold 2>/dev/null || true)${BUILD_ID: -4}$(tput sgr0 2>/dev/null || true))"
+else
+  echo "Built $APP ($BUILD_ID)"
+fi

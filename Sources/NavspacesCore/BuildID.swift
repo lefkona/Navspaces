@@ -16,4 +16,14 @@ public enum BuildID {
         else { return nil }
         return text
     }
+
+    /// How many of the id's last characters are drawn slightly bolder: the
+    /// minutes and seconds, which tell two builds of one day apart at a glance.
+    public static let emphasizedCount = 4
+
+    /// A validated id split into the plain part and its last `emphasizedCount`
+    /// characters.
+    public static func emphasis(_ id: String) -> (head: String, tail: String) {
+        (String(id.dropLast(emphasizedCount)), String(id.suffix(emphasizedCount)))
+    }
 }

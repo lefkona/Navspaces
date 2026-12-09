@@ -7,6 +7,11 @@ final class BuildIDTests: XCTestCase {
         XCTAssertEqual(BuildID.validated("12.3.45_20270101000000"), "12.3.45_20270101000000")
     }
 
+    func testSplitsOffTheLastFourDigits() {
+        XCTAssertEqual(BuildID.emphasis("0.1.0_20261209232807").head, "0.1.0_2026120923")
+        XCTAssertEqual(BuildID.emphasis("0.1.0_20261209232807").tail, "2807")
+    }
+
     func testRejectsAnythingElse() {
         XCTAssertNil(BuildID.validated(nil))
         XCTAssertNil(BuildID.validated(7))

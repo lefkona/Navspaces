@@ -105,6 +105,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         menu.addItem(info)
         if let buildID = BuildID.validated(Bundle.main.object(forInfoDictionaryKey: BuildID.infoKey)) {
             let build = NSMenuItem(title: "Build \(buildID)", action: nil, keyEquivalent: "")
+            build.attributedTitle = Self.buildTitle(buildID)
             build.isEnabled = false
             menu.addItem(build)
         }
@@ -118,6 +119,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// The system symbol beside Manage displays and spaces (two displays).
     /// Drawn by macOS, so the app still bundles no image files.
     private static let manageSymbol = "display.2"
+
+    /// "Build <id>", greyed like the version line, with the id's last 4 digits
+    /// a weight heavier (medium), so they stand out only slightly. An
+    /// attributed title isn't greyed by macOS, so its colour is set here.
+    private static func buildTitle(_ id: String) -> NSAttributedString {
+        let size = NSFont.menuFont(ofSize: 0).pointSize
+        let color = NSColor.disabledControlTextColor
+        let (head, tail) = BuildID.emphasis(id)
+        let title = NSMutableAttributedString(string: "Build " + head, attributes: [
+            .font: NSFont.menuFont(ofSize: size), .foregroundColor: color,
+        ])
+        title.append(NSAttributedString(string: tail, attributes: [
+            .font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: color,
+        ]))
+        return title
+    }
 
     /// Adds an item that calls `action` on this object, and returns it.
     @discardableResult
