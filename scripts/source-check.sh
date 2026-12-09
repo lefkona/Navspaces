@@ -2,7 +2,7 @@
 # Source-level guard rails (run before building). Fails on APIs this app must never use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-pattern='URLSession|NSURLConnection|import Network|NWConnection|NSAppleScript|OSAScript|Process\(|NSTask|dlopen|dlsym|CGEventTapCreate|NSUserAppleScriptTask|FileManager\.default\.removeItem|\.removeItem\(|CGSManagedDisplaySetCurrentSpace|CGSMoveWindowsToManagedSpace|AXUIElement|CGEventCreateMouseEvent|mouseEventSource|CGWarpMouseCursorPosition|addGlobalMonitorForEvents|kCGWindowName|CGWindowListCreateImage|SCScreenshotManager|SCStream|CGSAddWindowsToSpaces|CGSRemoveWindowsFromSpaces|CGSSetWindow|forceTerminate|\.terminate\(\)|\.hide\(\)|disable-library-validation|allow-dyld-environment-variables'
+pattern='URLSession|NSURLConnection|import Network|NWConnection|NSAppleScript|OSAScript|Process\(|NSTask|dlopen|dlsym|CGEventTapCreate|NSUserAppleScriptTask|FileManager\.default\.removeItem|\.removeItem\(|CGSManagedDisplaySetCurrentSpace|CGSMoveWindowsToManagedSpace|AXUIElement|CGEventCreateMouseEvent|mouseEventSource|CGWarpMouseCursorPosition|addGlobalMonitorForEvents|kCGWindowName|CGWindowListCreateImage|SCScreenshotManager|SCStream|CGSAddWindowsToSpaces|CGSRemoveWindowsFromSpaces|CGSSetWindow|forceTerminate|\.terminate\(\)|\.hide\(\)|disable-library-validation|allow-dyld-environment-variables|NSBundle|Bundle\((path|url):|\.load\(\)|loadAndReturnError'
 if grep -rnE "$pattern" Sources; then
   echo "FAIL  forbidden API found in Sources (see above)"
   exit 1

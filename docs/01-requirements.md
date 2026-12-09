@@ -34,7 +34,7 @@ When you hover over a tile, it shows its Space's name: in the apps column (F10),
 
 ### F7. Clicking a Space makes macOS go to it
 
-One click on a logical space switches every display that has a Space in it. The displays switch one after another, and the clicked display goes last so that it keeps the focus. An Option-click switches only the display whose menu bar was clicked. The app verifies each switch. If one fails, the app retries it once while the other displays still switch, and then it names the display and says exactly why the switch failed (for example a missing permission or a shortcut that is turned off).
+One click on a logical space switches every display that has a Space in it. The displays switch one after another, and the clicked display goes last so that it keeps the focus. An Option-click switches only the display whose menu bar was clicked. The app verifies each switch. If a Switch to Desktop press fails, the app presses it once more while the other displays still switch (a step with Control-arrow isn't repeated, since a second press would step again), and then it names the display and says exactly why the switch failed (for example a missing permission or a shortcut that is turned off).
 
 ### F8. The current Space is highlighted
 
@@ -60,7 +60,7 @@ The app remembers which Spaces belong to which display. When a display is unplug
 
 These Spaces stay in their logical spaces as the unplugged display's cells and have no tiles of their own. Hovering a logical tile lists their apps under the unplugged display's name, faded, and clicking such an app goes to that Space. In that case the column also starts with one tile per display, connected and unplugged alike, one per line, and each of these display tiles goes to that display's Space. A click on the logical tile itself switches only connected displays, each to its own Space; a logical space that only unplugged displays have switches its Space where macOS put it. A host display that is showing one of these Spaces counts as showing that logical space.
 
-The menu item "Manage displays and spaces" opens a normal window that can be closed, minimised and resized. It opens on the display you're working on (the one whose menu bar was clicked), not where it was last closed; so does the manual window (F12). It shows the connected displays as a grid (F15) in macOS's display order, with the menu-bar display first, followed by a bar for every disconnected display, each with a Forget button. All name cells share one width, and all Space cells share another. Clicking a Space switches to it and hovering shows its apps, just as in the menu bar; after the switch, the window keeps the focus.
+The menu item "Manage displays and spaces" opens a normal window that can be closed, minimised and resized. It opens on the display under the pointer (the one whose menu bar was clicked), not where it was last closed; so does the manual window (F12). It shows the connected displays as a grid (F15) in macOS's display order, with the menu-bar display first, followed by a bar for every disconnected display, each with a Forget button. All name cells share one width, and all Space cells share another. Clicking a Space switches to it and hovering shows its apps, just as in the menu bar; after the switch, the window keeps the focus.
 
 Dragging a heading onto another heading swaps the two logical spaces, with all their Spaces, in the grid and in the menu bar; the disconnected displays' Spaces line up under the same columns. Only the app's order changes, never Mission Control's.
 
@@ -112,7 +112,7 @@ The app contains no network code at all, no third-party dependencies, no listeni
 
 ### N4. Security: no data loss
 
-The app writes only its own preferences: names, settings, and which Spaces belong to which display. It never reads, moves, closes or deletes windows, apps or files. If the preferences file is corrupt, the app falls back to defaults instead of crashing.
+The app writes only its own preferences: names, settings, the tile order, and which Spaces belong to which display. It never reads, moves, closes or deletes windows, apps or files. If the preferences file is corrupt, the app falls back to defaults instead of crashing.
 
 ### N5. Reliability over fancy
 
@@ -124,7 +124,7 @@ Navspaces is one small native app of about 6,500 lines of Swift, comments includ
 
 ### N7. Coexist with Mission Control, Stage Manager and the Dock
 
-The app consists of a menu bar status item plus, only when needed, a non-activating fallback panel. Clicking either one never steals focus and never creates a Stage Manager stage. The app does not appear in the Dock or in Cmd-Tab, and the panel is left out of Mission Control's window spread.
+The app consists of a menu bar status item plus, only when needed, a non-activating fallback panel. Clicking either one never steals focus and never creates a Stage Manager stage. The app does not appear in the Dock or in Cmd-Tab, except while the Manage or manual window is open, and the panel is left out of Mission Control's window spread.
 
 ## 1.3 Constraints
 

@@ -36,7 +36,7 @@ CI can't click tiles or watch Spaces change, so the remaining tests need a real 
 | P10 | Display hot-plug, sleep/wake | ☐ | |
 | P11 | No windows lost | ☐ | |
 | P12 | Login item cleaned up | ☐ | |
-| P13 | Option-drag scope | ☐ | |
+| P13 | Option-Control drag scope | ☐ | |
 | P14 | Hover icons: no Screen Recording, windows unchanged | ☐ | |
 | P15 | Apps column clicks | ☐ | |
 | P16 | Fallback bar scope | ☐ | |
@@ -45,8 +45,8 @@ The same session on macOS 27 should also confirm that the app behaves as designe
 
 | Check | Result |
 |---|---|
-| One menu bar item, one tile per logical space (same name across displays), numbered in Mission Control order | ☐ |
-| Fallback bar appears within about 2 s when the item is hidden (full-screen app, crowded menu bar) and goes when it's back | ☐ |
+| One menu bar item, one tile per logical space (same name across displays), numbered in tile order | ☐ |
+| Fallback bar appears within about a second when the item is hidden (full-screen app, crowded menu bar) and goes when it's back | ☐ |
 | Tile numbers match "Switch to Desktop N" (click 4 on the second display goes there) | ☐ |
 | Highlight follows Space changes made with the keyboard, trackpad and Mission Control | ☐ |
 | Full-screen app shows as dashed "FS" tile | ☐ |

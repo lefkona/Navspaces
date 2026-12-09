@@ -100,7 +100,7 @@ The tiles take no keyboard input. They never take focus, by design, so they can'
 
 ## 3.4 Setup check
 
-The setup check tells the user in one place whether everything the app depends on is in order. It shows four lines, each marked ✓ or ✕/!, and each names the exact place to fix a problem:
+The setup check tells the user in one place whether everything the app depends on is in order. It shows four lines, each marked ✓ or ✕, and each names the exact place to fix a problem:
 
 1. Accessibility permission (needed only to press the Switch to Desktop shortcuts).
 2. Switch to Desktop shortcuts on for every desktop you have (lists the ones that are off).

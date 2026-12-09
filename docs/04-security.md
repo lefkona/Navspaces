@@ -22,7 +22,7 @@ An attacker can only reach the app through the ways it connects to the rest of t
 | Network (outgoing or listening) | **No.** No networking code, no network entitlement needed, verified on the binary in CI. |
 | IPC: XPC, Mach services, Apple Events, URL schemes, distributed notifications | **No.** The app registers none and accepts none. |
 | Files read | Own preferences; `com.apple.symbolichotkeys` (read-only). |
-| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
+| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, whether it is built in, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
 | Processes launched | **None.** |
 | Scripts | **None** (no AppleScript, no shell, no JavaScript). |
 | Event taps (reading keyboard/mouse) | **None.** The app only *posts* events; it never listens to your typing. With "Option-Control-drag windows to Spaces" on, it samples the pointer position, which mouse buttons are down and which modifier keys are held (public `NSEvent.mouseLocation`, `pressedMouseButtons`, `modifierFlags`) 20 times a second. No key codes, no typed text, no event tap or global monitor, no permission. |
@@ -54,7 +54,7 @@ With the assets and the attack surface known, this section goes through the thre
 
 **T9. The supply chain**, through a dependency or CI. The app has zero dependencies. Workflows use least privilege (`permissions: contents: read` by default), no secrets, no `pull_request_target` and no self-hosted runners. Dependabot watches only the GitHub Actions pins, and CodeQL scans the Swift code.
 
-**T10. Denial of service**, from a flood of Space-change notifications or display hot-plugging. Refreshes are coalesced, so there is at most one read per 100 ms, and the app redraws only when the snapshot actually changed.
+**T10. Denial of service**, from a flood of Space-change notifications or display hot-plugging. Bursts of notifications are coalesced into one read per 100 ms, and the app redraws only when the snapshot actually changed. (Only while a switch is being verified does the app re-read the list every 50 ms, for at most 1 s.)
 
 **T11. Elevation of privilege.** The app runs as you, never asks for admin rights, and installs no helpers, launch agents or daemons. Launch at login uses Apple's `SMAppService.mainApp`, which you can see and turn off in System Settings › General › Login Items.
 
@@ -74,7 +74,7 @@ A control is only worth something if it is checked. This section lists every con
 |---|---|---|
 | C1 | No networking symbols in the binary (`socket`, `connect`, `URLSession`, `NWConnection`, `CFStream`, `getaddrinfo`…) | CI `security-check.sh`, pen test P1 |
 | C2 | Hardened runtime flag set, no entitlements | CI `security-check.sh`, pen test P3 |
-| C3 | No `NSAppleScript`, `Process`/`NSTask`, `system`, `popen`, `dlopen`, `NSBundle load` | CI `security-check.sh` |
+| C3 | No `NSAppleScript`, `Process`/`NSTask`, `system`, `popen`, `dlopen`, `NSBundle load` | CI `security-check.sh` (binary symbols) and `source-check.sh` (source, including `NSBundle` and `Bundle` loading) |
 | C4 | No event taps (`CGEventTapCreate`) | CI `security-check.sh` |
 | C5 | Only allow-listed hotkey IDs posted | Unit tests (`SwitchPlannerTests`) |
 | C6 | Names sanitised | Unit tests (`NamesTests`), pen test P5 |
