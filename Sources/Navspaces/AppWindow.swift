@@ -1,4 +1,5 @@
 import AppKit
+import NavspacesCore
 
 /// The app's normal windows (Manage displays and spaces, User manual). The app
 /// has no main menu, so the window handles the usual shortcuts itself:
@@ -10,7 +11,9 @@ import AppKit
 /// once the last one closes.
 ///
 /// Like the menu bar, they show on every desktop (as Dock › Options › Assign To ›
-/// All Desktops would do), so switching Space never leaves them behind.
+/// All Desktops would do), so switching Space never leaves them behind. They
+/// open on the display you're working on (`WindowPlacement`), not where they
+/// were last closed.
 @MainActor
 final class AppWindow: NSWindow {
     override init(contentRect: NSRect, styleMask style: NSWindow.StyleMask,
@@ -19,9 +22,14 @@ final class AppWindow: NSWindow {
         collectionBehavior = [.canJoinAllSpaces]
     }
 
-    /// Shows the window with the app in the Dock, in front and focused.
+    /// Shows the window with the app in the Dock, on the display under the
+    /// pointer, in front and focused.
     func present() {
         NSApp.setActivationPolicy(.regular)
+        if let screen = Screens.pointerScreen() {
+            let placed = WindowPlacement.frame(saved: frame, on: screen.frame, visible: screen.visibleFrame)
+            if placed != frame { setFrame(placed, display: true) }
+        }
         bringToFront()
     }
 

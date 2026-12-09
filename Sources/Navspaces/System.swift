@@ -63,6 +63,13 @@ enum Screens {
         NSScreen.main.flatMap(identifier(of:))
     }
 
+    /// The screen under the mouse pointer (the menu bar just clicked), else
+    /// the one with the keyboard focus.
+    static func pointerScreen() -> NSScreen? {
+        let point = NSEvent.mouseLocation
+        return NSScreen.screens.first { NSMouseInRect(point, $0.frame, false) } ?? NSScreen.main
+    }
+
     /// The display under the mouse pointer.
     static func pointerIdentifier() -> String? {
         let point = NSEvent.mouseLocation
