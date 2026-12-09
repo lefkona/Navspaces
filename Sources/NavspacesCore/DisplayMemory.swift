@@ -67,12 +67,31 @@ public struct DisplayMemory: Equatable, Sendable {
     public static let maxSpaces = 64
     /// Longer stored strings are dropped.
     static let maxText = 256
+    /// At most this many stored entries are looked at, so a huge or hostile
+    /// preferences file can't make loading slow.
+    static let maxStoredEntries = 1024
     /// lastSeen of a connected display is refreshed at most this often, so
     /// preferences aren't rewritten on every refresh.
     static let touchInterval: Double = 3600
 
-    /// Display identifier → what's remembered about it.
+    /// Display identifier → what's remembered about it. Look one up with
+    /// `record(for:)`, which ignores case.
     public private(set) var records: [String: Record] = [:]
+
+    /// The record of a display, its identifier compared ignoring case.
+    public func record(for identifier: String) -> Record? {
+        key(for: identifier).flatMap { records[$0] }
+    }
+
+    /// The key `records` holds a display under, compared ignoring case.
+    private func key(for identifier: String) -> String? {
+        records.keys.first { Display.same($0, identifier) }
+    }
+
+    /// Whether a display is connected in `snapshot`, compared ignoring case.
+    private static func isConnected(_ identifier: String, in snapshot: Snapshot) -> Bool {
+        snapshot.displays.contains { Display.same($0.identifier, identifier) }
+    }
 
     public init() {}
 
@@ -81,12 +100,16 @@ public struct DisplayMemory: Equatable, Sendable {
     /// one) are dropped: macOS reuses them after a restart.
     public init(stored raw: Any?, boot: Int? = nil) {
         guard let dict = raw as? [String: Any] else { return }
-        for (id, value) in dict {
+        // The most recently seen displays first, so the cap keeps those (as `update` does).
+        let candidates = dict.prefix(Self.maxStoredEntries).compactMap { id, value -> (String, [String: Any], Double)? in
+            guard let entry = value as? [String: Any],
+                  let lastSeen = (entry["lastSeen"] as? NSNumber)?.doubleValue, lastSeen.isFinite else { return nil }
+            return (id, entry, lastSeen)
+        }.sorted { ($0.2, $0.0) > ($1.2, $1.0) }
+        for (id, entry, lastSeen) in candidates {
             if records.count >= Self.maxDisplays { break }
-            guard !id.isEmpty, id.count <= Self.maxText, id != Display.combinedIdentifier,
-                  let entry = value as? [String: Any],
+            guard !id.isEmpty, id.count <= Self.maxText, id != Display.combinedIdentifier, key(for: id) == nil,
                   let name = entry["name"] as? String, name.count <= Self.maxText,
-                  let lastSeen = (entry["lastSeen"] as? NSNumber)?.doubleValue, lastSeen.isFinite,
                   let list = entry["spaces"] as? [Any] else { continue }
             let storedBoot = (entry["boot"] as? NSNumber)?.intValue
             let sameBoot = boot != nil && storedBoot == boot
@@ -123,8 +146,7 @@ public struct DisplayMemory: Equatable, Sendable {
 
     /// Remembered displays that aren't connected in `snapshot`, most recently seen first.
     public func disconnected(in snapshot: Snapshot) -> [Record] {
-        let connected = Set(snapshot.displays.map(\.identifier))
-        return records.values.filter { !connected.contains($0.identifier) }
+        records.values.filter { !Self.isConnected($0.identifier, in: snapshot) }
             .sorted { ($0.lastSeen, $0.identifier) > ($1.lastSeen, $1.identifier) }
     }
 
@@ -151,8 +173,8 @@ public struct DisplayMemory: Equatable, Sendable {
                 RememberedSpace(key: $0.nameKey, managedID: $0.managedID, name: NameSanitizer.sanitize(spaceName($0)))
             }
             let name = NameSanitizer.sanitize(displayName(display))
-            var record = records[display.identifier]
-                ?? Record(identifier: display.identifier, name: name, spaces: [], lastSeen: 0)
+            let key = key(for: display.identifier) ?? display.identifier
+            var record = records[key] ?? Record(identifier: display.identifier, name: name, spaces: [], lastSeen: 0)
             let stale = now - record.lastSeen >= Self.touchInterval
             let builtIn = isBuiltIn(display)
             if record.name != name || record.spaces != spaces || record.builtIn != builtIn || record.boot != boot
@@ -162,7 +184,7 @@ public struct DisplayMemory: Equatable, Sendable {
                 record.builtIn = builtIn
                 record.boot = boot
                 record.lastSeen = now
-                records[display.identifier] = record
+                records[key] = record
                 changed = true
             }
         }
@@ -180,10 +202,10 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Returns false if the display is connected or unknown, or the Space isn't in its group.
     @discardableResult
     public mutating func removeSpace(_ space: RememberedSpace, from identifier: String, snapshot: Snapshot) -> Bool {
-        guard var record = records[identifier], !snapshot.displays.contains(where: { $0.identifier == identifier }),
+        guard let key = key(for: identifier), var record = records[key], !Self.isConnected(identifier, in: snapshot),
               let index = record.spaces.firstIndex(of: space) else { return false }
         record.spaces.remove(at: index)
-        records[identifier] = record
+        records[key] = record
         return true
     }
 
@@ -193,10 +215,10 @@ public struct DisplayMemory: Equatable, Sendable {
     @discardableResult
     public mutating func insertSpace(_ space: RememberedSpace, at index: Int, into identifier: String,
                                      snapshot: Snapshot) -> Bool {
-        guard var record = records[identifier], !snapshot.displays.contains(where: { $0.identifier == identifier }),
+        guard let key = key(for: identifier), var record = records[key], !Self.isConnected(identifier, in: snapshot),
               !record.spaces.contains(space), record.spaces.count < Self.maxSpaces else { return false }
         record.spaces.insert(space, at: min(max(index, 0), record.spaces.count))
-        records[identifier] = record
+        records[key] = record
         return true
     }
 
@@ -204,8 +226,8 @@ public struct DisplayMemory: Equatable, Sendable {
     /// false if the display is connected or already remembered, or memory is full.
     @discardableResult
     public mutating func restore(_ record: Record, snapshot: Snapshot) -> Bool {
-        guard records[record.identifier] == nil, records.count < Self.maxDisplays,
-              !snapshot.displays.contains(where: { $0.identifier == record.identifier }) else { return false }
+        guard key(for: record.identifier) == nil, records.count < Self.maxDisplays,
+              !Self.isConnected(record.identifier, in: snapshot) else { return false }
         records[record.identifier] = record
         return true
     }
@@ -213,10 +235,8 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Forgets a display that isn't connected. Returns false if it's connected or unknown.
     @discardableResult
     public mutating func forget(_ identifier: String, snapshot: Snapshot) -> Bool {
-        guard records[identifier] != nil, !snapshot.displays.contains(where: { $0.identifier == identifier }) else {
-            return false
-        }
-        records[identifier] = nil
+        guard let key = key(for: identifier), !Self.isConnected(identifier, in: snapshot) else { return false }
+        records[key] = nil
         return true
     }
 }

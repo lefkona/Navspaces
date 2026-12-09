@@ -64,6 +64,12 @@ public struct Display: Equatable, Sendable {
 
     /// Key under which the user's name for this display is stored.
     public var nameKey: String { "display:" + identifier }
+
+    /// True when two display identifiers name the same display. macOS and
+    /// AppKit may spell a display UUID in different case, so case is ignored.
+    public static func same(_ first: String, _ second: String) -> Bool {
+        first.caseInsensitiveCompare(second) == .orderedSame
+    }
 }
 
 /// Everything the bar shows, read in one go.

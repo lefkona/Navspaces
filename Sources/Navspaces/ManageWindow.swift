@@ -381,7 +381,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
 
     /// The sentence explaining a column started by a second Space with the same name.
     private func duplicateNote(_ column: LogicalSpaces.Column, names: [DisplayOverview.Section]) -> String {
-        let display = names.first { $0.identifier == column.duplicateOn }?.name ?? "A display"
+        let display = names.first { section in column.duplicateOn.map { Display.same(section.identifier, $0) } == true }?.name ?? "A display"
         return "\(display) has two Spaces named \(column.title); the second one has its own column."
     }
 
@@ -941,7 +941,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
     /// The hint shown while a disconnected display's Space is dragged.
     private func dragHint(_ row: DisplayOverview.Row) -> String {
         guard let display = row.onDisplay,
-              let name = shown?.overview.sections.first(where: { $0.identifier == display })?.name else {
+              let name = shown?.overview.sections.first(where: { Display.same($0.identifier, display) })?.name else {
             return "macOS no longer has this Space, so it can't be moved. Forget the display to drop it."
         }
         return "Drop on the \(name) row: macOS already moved this Space there, and it can't be moved to another display."
@@ -970,7 +970,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
 
     /// Lights up the connected display's row the Space may be dropped on.
     private func highlight(_ target: String?) {
-        for (identifier, view) in connectedBars { view.highlighted = identifier == target }
+        for (identifier, view) in connectedBars { view.highlighted = target.map { Display.same(identifier, $0) } == true }
     }
 
     /// The tile under a point in screen coordinates (for the hover column).

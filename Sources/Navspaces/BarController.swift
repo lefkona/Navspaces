@@ -117,7 +117,7 @@ final class BarController {
     /// Returns where the Space was in the group (for undo), or nil if nothing changed.
     @discardableResult
     func removeGhostSpace(_ space: DisplayMemory.RememberedSpace, from identifier: String) -> Int? {
-        let index = prefs.memory.records[identifier]?.spaces.firstIndex(of: space)
+        let index = prefs.memory.record(for: identifier)?.spaces.firstIndex(of: space)
         var removed = false
         prefs.updateMemory { memory in
             removed = memory.removeSpace(space, from: identifier, snapshot: snapshot)
@@ -154,7 +154,7 @@ final class BarController {
 
     /// A connected display asks macOS; an unplugged one goes by what was remembered.
     private func isBuiltIn(_ identifier: String) -> Bool {
-        Screens.isBuiltIn(identifier) ?? prefs.memory.records[identifier]?.builtIn ?? false
+        Screens.isBuiltIn(identifier) ?? prefs.memory.record(for: identifier)?.builtIn ?? false
     }
 
     /// Tiles shown outside the menu bar (the Manage window), for the hover column.
@@ -164,7 +164,7 @@ final class BarController {
     /// Returns what was forgotten (for undo), or nil if nothing changed.
     @discardableResult
     func forgetDisplay(_ identifier: String) -> DisplayMemory.Record? {
-        let record = prefs.memory.records[identifier]
+        let record = prefs.memory.record(for: identifier)
         var forgotten = false
         prefs.updateMemory { memory in
             forgotten = memory.forget(identifier, snapshot: snapshot)
@@ -282,10 +282,10 @@ final class BarController {
 
     /// A connected or unplugged display's name.
     private func displayName(of identifier: String, names: Names) -> String {
-        if let display = snapshot.displays.first(where: { $0.identifier == identifier }) {
+        if let display = snapshot.displays.first(where: { Display.same($0.identifier, identifier) }) {
             return Self.displayName(display, names: names)
         }
-        return prefs.memory.disconnected(in: snapshot).first { $0.identifier == identifier }
+        return prefs.memory.disconnected(in: snapshot).first { Display.same($0.identifier, identifier) }
             .map { DisplayOverview.displayName($0, names: names) } ?? identifier
     }
 

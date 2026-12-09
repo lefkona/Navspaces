@@ -52,7 +52,7 @@ public enum SnapshotParser {
             }
 
             // Ignore duplicate display entries rather than showing them twice.
-            if displays.contains(where: { $0.identifier == identifier }) { continue }
+            if displays.contains(where: { Display.same($0.identifier, identifier) }) { continue }
             displays.append(Display(identifier: identifier, currentSpaceID: current, spaces: spaces))
         }
         return Snapshot(displays: displays, activeSpaceID: activeSpaceID == 0 ? nil : activeSpaceID)

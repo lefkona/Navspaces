@@ -76,6 +76,33 @@ final class DisplayMemoryTests: XCTestCase {
             .allSatisfy { $0.spaces.allSatisfy { $0.managedID == nil } })
     }
 
+    /// The same displays, reported with lowercase identifiers.
+    private var twoDisplaysLowercase: Snapshot {
+        SnapshotParser.parse([
+            Fixtures.display("aaaa-1111", current: 3, spaces: [Fixtures.space(1), Fixtures.space(2, uuid: "U-2"),
+                                                               Fixtures.space(3, uuid: "U-3")]),
+            Fixtures.display("bbbb-2222", current: 4, spaces: [Fixtures.space(4), Fixtures.space(5, uuid: "U-5")]),
+        ])
+    }
+
+    func testIdentifiersMatchIgnoringCase() {
+        var memory = DisplayMemory()
+        remember(Fixtures.twoDisplaysSnapshot, into: &memory)
+        XCTAssertTrue(memory.disconnected(in: twoDisplaysLowercase).isEmpty, "connected, whatever the case")
+        remember(twoDisplaysLowercase, into: &memory, now: 9000)
+        XCTAssertEqual(memory.records.count, 2, "updated in place, not remembered twice")
+        XCTAssertFalse(memory.forget("bbbb-2222", snapshot: Fixtures.twoDisplaysSnapshot), "connected: not forgotten")
+    }
+
+    func testLoadingKeepsTheMostRecentlySeenDisplays() {
+        var stored: [String: Any] = [:]
+        for n in 1...20 {
+            stored[String(format: "D-%02d", n)] = ["name": "D\(n)", "lastSeen": Double(n), "spaces": []] as [String: Any]
+        }
+        let kept = DisplayMemory(stored: stored).records.values.map(\.lastSeen).sorted()
+        XCTAssertEqual(kept, (5...20).map(Double.init))
+    }
+
     func testRemembersBuiltIn() {
         var memory = DisplayMemory()
         memory.update(with: Fixtures.twoDisplaysSnapshot, displayName: { $0.identifier }, spaceName: { "\($0.managedID)" },
@@ -219,6 +246,7 @@ final class DisplayOverviewTests: XCTestCase {
         let ghostLost = overview.sections[1].rows[1]
         XCTAssertEqual(ghostFound.onDisplay, "AAAA-1111")
         XCTAssertTrue(DisplayOverview.canMove(ghostFound, to: "AAAA-1111"))
+        XCTAssertTrue(DisplayOverview.canMove(ghostFound, to: "aaaa-1111"), "case is ignored")
         XCTAssertFalse(DisplayOverview.canMove(ghostFound, to: "BBBB-2222"), "macOS put it elsewhere")
         XCTAssertFalse(DisplayOverview.canMove(ghostLost, to: "AAAA-1111"), "not found")
         XCTAssertFalse(DisplayOverview.canMove(overview.sections[0].rows[0], to: "AAAA-1111"), "not a ghost")
