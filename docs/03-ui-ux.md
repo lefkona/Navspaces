@@ -70,7 +70,7 @@ When "Option-Control-drag windows to Spaces" is on, the user can grab a window, 
 
 ### Manage displays and spaces
 
-Choosing Manage displays and spaces in the menu opens a normal window, which can be closed, minimised and resized. Navspaces shows in the Dock while the window is open, and the window shows on every desktop.
+Choosing Manage displays and spaces in the menu opens a normal window, which can be closed, minimised and resized. Navspaces shows in the Dock while the window is open, and the window shows on every desktop. Like the manual window, it opens on the display under the pointer (the menu bar just clicked): where it was last if that was on this display, otherwise centred on it at its last size, shrunk to fit. Opening it again while it is open on another display brings it over; it doesn't follow you on its own.
 
 The connected displays form a grid. Each logical space has a heading of three rows, titled on the left. The first row is Tile number ("1"). The second is Tile name ("Home"), coloured like the menu bar tile. The third is Tile displayed, a field for up to 2 characters that the menu bar tile shows instead of the number; when it is empty, the number shows greyed. Enter, Tab, a click elsewhere or leaving the window saves the field, and Tab moves on to the next column. Below the headings there is one row per display, in macOS's display order. Each row holds that display's Space in each column, or a dashed "Not assigned – <display>" cell, and then the display's full-screen Spaces.
 
