@@ -31,6 +31,18 @@ enum HotkeyReader {
 }
 
 /// Maps macOS display identifiers to screens and names.
+/// When the Mac started, which tells one boot from the next: macOS reuses
+/// Space ids after a restart, so saved ids count only within the same boot.
+enum SystemBoot {
+    /// `kern.boottime` in seconds since 1970, read once; nil if it can't be read.
+    static let current: Int? = {
+        var time = timeval()
+        var size = MemoryLayout<timeval>.size
+        guard sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0, time.tv_sec > 0 else { return nil }
+        return Int(time.tv_sec)
+    }()
+}
+
 @MainActor
 enum Screens {
     /// The CoreGraphics display number of a screen.

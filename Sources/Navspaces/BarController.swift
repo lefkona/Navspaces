@@ -194,7 +194,8 @@ final class BarController {
                 memory.update(with: snapshot,
                               displayName: { Self.displayName($0, names: names) },
                               spaceName: { names.name(for: $0) },
-                              isBuiltIn: { Screens.isBuiltIn($0.identifier) ?? false }, now: now)
+                              isBuiltIn: { Screens.isBuiltIn($0.identifier) ?? false }, now: now,
+                              boot: SystemBoot.current)
             }
             focusedDisplay = Self.focusedDisplay(in: snapshot)
             let previous = logical.columns.map(TileOrder.Entry.init)

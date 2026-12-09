@@ -12,22 +12,24 @@ public struct DisplayMemory: Equatable, Sendable {
     public struct RememberedSpace: Equatable, Sendable {
         /// The Space's name key when it was last seen on its display.
         public let key: String
-        /// macOS's id for the Space; valid until the Mac restarts.
-        public let managedID: UInt64
+        /// macOS's id for the Space; valid until the Mac restarts (macOS reuses
+        /// ids after a restart), so nil when it was saved in an earlier boot.
+        public let managedID: UInt64?
         /// The name the bar showed for it.
         public let name: String
 
-        public init(key: String, managedID: UInt64, name: String) {
+        public init(key: String, managedID: UInt64?, name: String) {
             self.key = key
             self.managedID = managedID
             self.name = name
         }
 
-        /// True when `space` is this remembered Space. The id is used within a
-        /// session; the key only when it's built from the Space's own UUID (a
-        /// display's first desktop has none, so its key depends on the display).
+        /// True when `space` is this remembered Space. The id is used within the
+        /// boot it was saved in; the key only when it's built from the Space's
+        /// own UUID (a display's first desktop has none, so its key depends on
+        /// the display).
         public func matches(_ space: Space) -> Bool {
-            space.managedID == managedID || (!space.uuid.isEmpty && space.nameKey == key)
+            managedID == space.managedID || (!space.uuid.isEmpty && space.nameKey == key)
         }
     }
 
@@ -42,13 +44,18 @@ public struct DisplayMemory: Equatable, Sendable {
         public var lastSeen: Double
         /// The Mac's built-in display (decides whether its first Space is shown).
         public var builtIn: Bool
+        /// The boot (`kern.boottime`, seconds since 1970) its Spaces' ids were
+        /// seen in; nil when unknown, and then no id is trusted.
+        public var boot: Int?
 
-        public init(identifier: String, name: String, spaces: [RememberedSpace], lastSeen: Double, builtIn: Bool = false) {
+        public init(identifier: String, name: String, spaces: [RememberedSpace], lastSeen: Double, builtIn: Bool = false,
+                    boot: Int? = nil) {
             self.identifier = identifier
             self.name = name
             self.spaces = spaces
             self.lastSeen = lastSeen
             self.builtIn = builtIn
+            self.boot = boot
         }
 
         public var nameKey: String { "display:" + identifier }
@@ -69,8 +76,10 @@ public struct DisplayMemory: Equatable, Sendable {
 
     public init() {}
 
-    /// Builds from the untrusted stored form (`stored`); anything malformed is skipped.
-    public init(stored raw: Any?) {
+    /// Builds from the untrusted stored form (`stored`); anything malformed is
+    /// skipped. Space ids saved in another boot than `boot` (the Mac's current
+    /// one) are dropped: macOS reuses them after a restart.
+    public init(stored raw: Any?, boot: Int? = nil) {
         guard let dict = raw as? [String: Any] else { return }
         for (id, value) in dict {
             if records.count >= Self.maxDisplays { break }
@@ -79,28 +88,36 @@ public struct DisplayMemory: Equatable, Sendable {
                   let name = entry["name"] as? String, name.count <= Self.maxText,
                   let lastSeen = (entry["lastSeen"] as? NSNumber)?.doubleValue, lastSeen.isFinite,
                   let list = entry["spaces"] as? [Any] else { continue }
+            let storedBoot = (entry["boot"] as? NSNumber)?.intValue
+            let sameBoot = boot != nil && storedBoot == boot
             let spaces = list.prefix(Self.maxSpaces).compactMap { item -> RememberedSpace? in
                 guard let s = item as? [String: Any],
                       let key = s["key"] as? String, !key.isEmpty, key.count <= Self.maxText,
-                      let spaceID = (s["id"] as? NSNumber)?.uint64Value,
                       let spaceName = s["name"] as? String, spaceName.count <= Self.maxText else { return nil }
+                let spaceID = sameBoot ? (s["id"] as? NSNumber)?.uint64Value : nil
                 return RememberedSpace(key: key, managedID: spaceID, name: NameSanitizer.sanitize(spaceName))
             }
             // Older records have no "builtIn"; they (and anything malformed) read as external.
             records[id] = Record(identifier: id, name: NameSanitizer.sanitize(name), spaces: spaces, lastSeen: lastSeen,
-                                 builtIn: entry["builtIn"] as? Bool ?? false)
+                                 builtIn: entry["builtIn"] as? Bool ?? false, boot: sameBoot ? boot : nil)
         }
     }
 
     /// The form saved to preferences.
     public var stored: [String: Any] {
         records.mapValues { record in
-            [
+            var entry: [String: Any] = [
                 "name": record.name,
                 "lastSeen": record.lastSeen,
                 "builtIn": record.builtIn,
-                "spaces": record.spaces.map { ["key": $0.key, "id": NSNumber(value: $0.managedID), "name": $0.name] as [String: Any] },
-            ] as [String: Any]
+                "spaces": record.spaces.map { space in
+                    var item: [String: Any] = ["key": space.key, "name": space.name]
+                    if let id = space.managedID { item["id"] = NSNumber(value: id) }
+                    return item
+                },
+            ]
+            if let boot = record.boot { entry["boot"] = NSNumber(value: boot) }
+            return entry
         }
     }
 
@@ -119,11 +136,12 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Records what each connected display holds now. Spaces that belong to a
     /// disconnected display stay with it instead of joining the display macOS
     /// moved them to. Does nothing when macOS reports one shared Space list.
+    /// `boot` (the Mac's current boot, nil when unknown) is saved with the ids.
     /// - Returns: true when something changed and should be saved.
     @discardableResult
     public mutating func update(with snapshot: Snapshot, displayName: (Display) -> String,
                                 spaceName: (Space) -> String, isBuiltIn: (Display) -> Bool = { _ in false },
-                                now: Double) -> Bool {
+                                now: Double, boot: Int? = nil) -> Bool {
         guard !snapshot.isEmpty, !snapshot.displays.contains(where: \.spansAllDisplays) else { return false }
         let ghosts = disconnected(in: snapshot)
         var changed = false
@@ -137,10 +155,12 @@ public struct DisplayMemory: Equatable, Sendable {
                 ?? Record(identifier: display.identifier, name: name, spaces: [], lastSeen: 0)
             let stale = now - record.lastSeen >= Self.touchInterval
             let builtIn = isBuiltIn(display)
-            if record.name != name || record.spaces != spaces || record.builtIn != builtIn || stale {
+            if record.name != name || record.spaces != spaces || record.builtIn != builtIn || record.boot != boot
+                || stale {
                 record.name = name
                 record.spaces = spaces
                 record.builtIn = builtIn
+                record.boot = boot
                 record.lastSeen = now
                 records[display.identifier] = record
                 changed = true

@@ -29,7 +29,7 @@ final class Preferences {
         names = Names(storedSpaces: defaults.object(forKey: Key.spaceNames),
                       storedDisplays: defaults.object(forKey: Key.displayNames),
                       storedLabels: defaults.object(forKey: Key.tileLabels))
-        memory = DisplayMemory(stored: defaults.object(forKey: Key.displayMemory))
+        memory = DisplayMemory(stored: defaults.object(forKey: Key.displayMemory), boot: SystemBoot.current)
         tileOrder = TileOrder(stored: defaults.object(forKey: Key.tileOrder))
     }
 
