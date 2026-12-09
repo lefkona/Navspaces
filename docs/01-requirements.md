@@ -18,7 +18,7 @@ The app is one menu bar status item, laid out horizontally. Its first group hold
 
 ### F3. Each area divided into Spaces, each Space a small square
 
-Each logical space gets one square tile, 20 pt in size. The tile shows its number (1, 2, 3 …), or up to 2 characters that the user chose instead (Tile displayed, F15). Spaces that belong to full-screen apps appear as single tiles with a dashed outline and the letters "FS".
+Each logical space gets one square tile, 22 pt in size (the full height macOS gives a menu bar item). The tile shows its number (1, 2, 3 …), or up to 2 characters that the user chose instead (Tile displayed, F15). Spaces that belong to full-screen apps appear as single tiles with a dashed outline and the letters "FS".
 
 ### F4. Spaces grouped by display
 
