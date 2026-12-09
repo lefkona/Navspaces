@@ -46,7 +46,11 @@ final class BarController {
     /// How long a tile keeps its red ring after a failed switch.
     static let failureMarkDuration: TimeInterval = 3.5
     /// Whether the setup check has something to fix (shows the amber "!").
+    /// Asked once per Space refresh, not on every redraw: it reads the
+    /// shortcut settings from disk.
     var needsAttention: () -> Bool = { false }
+    /// The last answer of `needsAttention`.
+    private var attention = false
     /// The amber "!" was clicked.
     var onWarningClick: (() -> Void)?
     /// Open the app's menu under a view; the tile that was right-clicked, if any.
@@ -82,6 +86,7 @@ final class BarController {
     /// A fresh Space list: redraws the tiles and tells the Manage window.
     func show(_ snapshot: Snapshot) {
         self.snapshot = snapshot
+        attention = needsAttention()
         rebuild()
         onChange?()
     }
@@ -184,7 +189,7 @@ final class BarController {
     /// displays, and shows the tiles in the menu bar item and the floating bar.
     private func rebuild() {
         var content = TilesContent()
-        content.warning = needsAttention() || snapshot.isEmpty
+        content.warning = attention || snapshot.isEmpty
         if snapshot.isEmpty {
             content.summary = "Navspaces: can't read the Space list"
         } else {

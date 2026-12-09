@@ -77,7 +77,9 @@ final class SpaceTilesView: NSView {
         self.showsToolTips = showsToolTips
         layout = MenuBarGeometry.layout(content.runs, warning: content.warning, metrics: metrics)
         setAccessibilityLabel(content.summary)
-        if let hovered, hovered >= content.entries.count {
+        // The hovered tile went, or another took its place (a swap, a rename):
+        // let go of it, so the apps column doesn't stay for the old one.
+        if let hovered, hovered >= content.entries.count || content.entries[hovered].tile.target != hoveredTile?.target {
             self.hovered = nil
             hoveredTile = nil
         }
