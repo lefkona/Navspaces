@@ -21,7 +21,7 @@
 
 1. A saved frame partly on two displays: the display holding its centre wins. → `testKeepsFrameWhoseCentreIsOnTarget`, `testMovesFrameWhoseCentreIsElsewhere`.
 2. Window bigger than the target display: shrunk to the visible area, never off screen. → `testShrinksToSmallerDisplay`.
-3. Pointer on no screen (between displays): falls back to `NSScreen.main`, then leaves the frame alone. → hand check.
+3. Pointer on no screen (between displays): the window goes to `NSScreen.main`; with no screen at all, the frame is left alone. → hand check.
 
 ---
 

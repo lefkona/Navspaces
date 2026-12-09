@@ -8,7 +8,7 @@ last closed.
 
 ## Goals
 
-- Opening either window (menu, Help › User manual, the Setup check's button)
+- Opening either window (menu, Help › User manual, Help › Current release's "Open User Manual" button)
   puts it on the display under the pointer: the menu bar just clicked.
 - If the window's saved frame is already on that display (its centre lies on
   it), it opens there as before. Otherwise it opens centred on that display's
