@@ -62,7 +62,9 @@ These Spaces stay in their logical spaces as the unplugged display's cells and h
 
 The menu item "Manage displays and spaces" opens a normal window that can be closed, minimised and resized. It shows the connected displays as a grid (F15) in macOS's display order, with the menu-bar display first, followed by a bar for every disconnected display, each with a Forget button. All name cells share one width, and all Space cells share another. Clicking a Space switches to it and hovering shows its apps, just as in the menu bar; after the switch, the window keeps the focus.
 
-A disconnected display's Space can be dragged onto the row of the connected display it now sits on, which moves it into that display's group. Moving only changes the app's grouping. macOS gives apps no way to move a Space to another display, so a Space can only go to the display macOS already put it on. While the window is open, Command-Z and Shift-Command-Z undo and redo renames, moves and Forget. Whether a display's first Space is shown follows F16.
+Dragging a heading onto another heading swaps the two logical spaces, with all their Spaces, in the grid and in the menu bar; the disconnected displays' Spaces line up under the same columns. Only the app's order changes, never Mission Control's.
+
+A disconnected display's Space can be dragged onto the row of the connected display it now sits on, which moves it into that display's group. Moving only changes the app's grouping. macOS gives apps no way to move a Space to another display, so a Space can only go to the display macOS already put it on. While the window is open, Command-Z and Shift-Command-Z undo and redo renames, moves, swaps and Forget. Whether a display's first Space is shown follows F16.
 
 At the bottom of the window, an Advanced section holds the app's on/off settings as tick boxes: floating bar, apps on hover, Option-Control drag and launch at login. The window shows on every desktop.
 
@@ -82,7 +84,7 @@ The item is narrow, can't be dragged out of the menu bar, and remembers where th
 
 ### F15. Logical spaces
 
-Spaces with the same name (ignoring case) on different displays form one logical space, and nothing extra is stored to achieve this. Logical spaces are numbered in the order their names first appear, starting with the main display and following Mission Control's order. A Space without a custom name is a logical space of its own, and a second Space with the same name on the same display also gets its own.
+Spaces with the same name (ignoring case) on different displays form one logical space, and nothing extra is stored to achieve this. Logical spaces are numbered in tile order. At first that is the order their names first appear, starting with the main display and following Mission Control's order. After that the app keeps its own order in its preferences: reordering Spaces in Mission Control doesn't move the tiles, a new logical space goes at the end, and a renamed one keeps its place. A Space without a custom name is a logical space of its own, and a second Space with the same name on the same display also gets its own.
 
 Manage displays and spaces shows the logical spaces as a grid, with one column per logical space and one row per display, and a "Not assigned – <display>" cell where a display has none. Each column heading has three rows: Tile number, Tile name and Tile displayed. Tile displayed holds up to 2 characters, for example H for Home, which the menu bar tile shows instead of the number; the number itself doesn't change, and an empty field shows the number. This value is stored under the logical space's name and moves along when the logical space is renamed.
 

@@ -168,6 +168,11 @@ final class TileView: NSView {
     /// When the current press started, if it may still become a click.
     private var pressStart: (time: TimeInterval, point: NSPoint)?
 
+    /// Another heading is being dragged onto this one in the Manage window (thick ring).
+    var dropTarget = false {
+        didSet { if dropTarget != oldValue { needsDisplay = true } }
+    }
+
     /// When set, gets every mouse-down instead of the click/rename handling
     /// (a disconnected display's Space in the Manage window can be dragged).
     var onPress: ((NSEvent) -> Void)?
@@ -289,7 +294,7 @@ final class TileView: NSView {
             textColor = .labelColor
             numberColor = .secondaryLabelColor
         }
-        if model.armed {
+        if model.armed || dropTarget {
             NSColor.labelColor.setStroke()
             path.lineWidth = 2.5
         }

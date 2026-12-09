@@ -7,13 +7,16 @@ import NavspacesCore
 /// with one name across displays), one row per display, in macOS's display
 /// order. A cell is that display's Space, or "Not assigned" when the display
 /// has no Space with the column's name. Disconnected displays follow, each as
-/// a bar of its remembered Spaces.
+/// a bar of its remembered Spaces, lined up under the columns the same way.
 ///
 /// - A column heading has three rows: the logical space's number, its name, and
 ///   "Tile displayed", a field for up to 2 characters the menu bar shows
 ///   instead of the number (empty: the number).
 /// - Click a column heading: every display switches. Click a Space: only its
 ///   display switches. Hovering shows the apps, as in the menu bar.
+/// - Drag a heading onto another: the two logical spaces swap places, with all
+///   their Spaces, here and in the menu bar. Only the app's order changes
+///   (`TileOrder`); Mission Control keeps its own.
 /// - Double-click (or right-click › Rename) a heading renames every Space in
 ///   the column; a Space's cell renames that Space, which moves it to the
 ///   column with that name. Dragging a Space onto "Not assigned" in its own row
@@ -23,7 +26,7 @@ import NavspacesCore
 ///   display's group; Forget drops a disconnected display. Both change only how
 ///   the app groups Spaces (its own preferences): macOS gives apps no way to
 ///   move a Space to another display, so no window or Space moves.
-/// - Command-Z undoes renames, tile labels, moves and Forget; Shift-Command-Z redoes them.
+/// - Command-Z undoes renames, tile labels, moves, swaps and Forget; Shift-Command-Z redoes them.
 /// - Advanced, at the bottom: the app's on/off settings (floating bar, apps on
 ///   hover, Option-Control drag, launch at login), as tick boxes.
 ///
@@ -63,6 +66,8 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
     /// Connected displays' rows, by display identifier (drop targets for a disconnected display's Space).
     private var connectedBars: [String: ManageBarView] = [:]
     private var placeholders: [Placeholder] = []
+    /// The column headings' name tiles, by order key (drop targets for a dragged heading).
+    private var headings: [(view: TileView, orderKey: String)] = []
     /// The "Tile displayed" fields, by logical key.
     private var labelFields: [String: LabelField] = [:]
     private var dragging = false
@@ -232,6 +237,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         tiles = []
         connectedBars = [:]
         placeholders = []
+        headings = []
         labelFields = [:]
         settingBoxes = []
 
@@ -273,7 +279,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
             forget.controlSize = .small
             forget.identifier = NSUserInterfaceItemIdentifier(section.identifier)
             forget.toolTip = "Stop grouping this display's Spaces. Only the app's own memory changes."
-            stack.addArrangedSubview(horizontal([barView(section, labelWidth: labelWidth, tileWidth: tileWidth), forget]))
+            stack.addArrangedSubview(horizontal([barView(section, logical: logical, labelWidth: labelWidth, tileWidth: tileWidth), forget]))
         }
         if let previous = stack.arrangedSubviews.last { stack.setCustomSpacing(18, after: previous) }
         stack.addArrangedSubview(heading("Advanced"))
@@ -287,7 +293,8 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         updateSettingBoxes()
 
         var text = "Click a column heading to switch every display; click a Space to switch only its display. "
-            + "Double-click to rename. Drag a Space onto “Not assigned” in its row to give it that column's name. "
+            + "Double-click to rename. Drag a tile name onto another to swap the two columns. "
+            + "Drag a Space onto “Not assigned” in its row to give it that column's name. "
             + "Type a letter in Tile displayed to show it in the menu bar instead of the number."
         if let duplicate = logical.columns.first(where: { $0.duplicateOn != nil }) {
             text += " " + duplicateNote(duplicate, names: overview.sections)
@@ -428,7 +435,14 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
                 guard let tile = tile?.hoverTile else { return }
                 bar?.hover(tile, inside: inside)
             }
+            // Mouse-downs go to onPress; onClick and onRename serve VoiceOver and the right-click menu.
+            let orderKey = column.orderKey
+            tile.onPress = { [weak self, weak tile] event in
+                guard let self, let tile else { return }
+                self.pressHeading(tile, key: column.key, orderKey: orderKey, event: event)
+            }
             tiles.append(tile)
+            headings.append((tile, orderKey))
             view.addSubview(tile)
             x += tileWidth + Metrics.gap
         }
@@ -592,8 +606,11 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         return label
     }
 
-    /// A disconnected display's bar: its name, then its remembered Spaces.
-    private func barView(_ section: DisplayOverview.Section, labelWidth: CGFloat, tileWidth: CGFloat) -> ManageBarView {
+    /// A disconnected display's bar, laid out like a grid row: its name, its
+    /// Space (or an empty cell) in each column, then the Spaces that are in no
+    /// column (not found, or full-screen).
+    private func barView(_ section: DisplayOverview.Section, logical: LogicalSpaces, labelWidth: CGFloat,
+                         tileWidth: CGFloat) -> ManageBarView {
         let tileY = (Metrics.barHeight - Metrics.tileHeight) / 2
         let view = ManageBarView(ghost: !section.connected)
         view.setAccessibilityLabel(section.name)
@@ -607,30 +624,30 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
             empty.frame = NSRect(x: x, y: tileY, width: empty.preferredWidth, height: Metrics.tileHeight)
             view.addSubview(empty)
             x += empty.preferredWidth + Metrics.gap
-        }
-        for row in section.rows {
-            let tile = spaceTile(tileModel(row), frame: NSRect(x: x, y: tileY, width: tileWidth, height: Metrics.tileHeight),
-                                 toolTip: [row.name, row.note].compactMap { $0 }.joined(separator: " – "))
-            if let id = row.spaceID {
-                // Mouse-downs go to onPress; these serve VoiceOver and the right-click menu.
-                tile.onClick = { [weak self] in self?.switchTo(.space(id)) }
-                tile.onRename = { [weak self] in
-                    guard let self else { return }
-                    self.applyNames(self.bar.askNames(for: .space(id)), action: "Rename Space")
+        } else {
+            var placed = Set<Int>()
+            for column in logical.columns {
+                let frame = NSRect(x: x, y: tileY, width: tileWidth, height: Metrics.tileHeight)
+                x += tileWidth + Metrics.gap
+                guard let cell = column.cell(on: section.identifier),
+                      let index = section.rows.firstIndex(where: { $0.spaceID == cell.space.managedID }) else {
+                    // Not a drop target: Spaces are only ever moved onto a connected display's row.
+                    let empty = NotAssignedView(text: "")
+                    empty.frame = frame
+                    empty.setAccessibilityLabel("No Space in \(column.title) – \(section.name)")
+                    view.addSubview(empty)
+                    continue
                 }
-            } else {
-                tile.alphaValue = 0.55
-                tile.toolTip = [row.name, row.note].compactMap { $0 }.joined(separator: " – ")
+                placed.insert(index)
+                view.addSubview(ghostTile(section.rows[index], section: section, frame: frame))
             }
-            if row.remembered != nil {
-                // A disconnected display's Space can also be dragged.
-                tile.onPress = { [weak self, weak tile] event in
-                    guard let self, let tile else { return }
-                    self.pressGhost(tile, display: section.identifier, row: row, event: event)
-                }
+            let rest = section.rows.indices.filter { !placed.contains($0) }
+            if !rest.isEmpty, !logical.columns.isEmpty { x += Metrics.groupPadding }
+            for index in rest {
+                view.addSubview(ghostTile(section.rows[index], section: section,
+                                          frame: NSRect(x: x, y: tileY, width: tileWidth, height: Metrics.tileHeight)))
+                x += tileWidth + Metrics.gap
             }
-            view.addSubview(tile)
-            x += tileWidth + Metrics.gap
         }
         x += Metrics.groupPadding - Metrics.gap + Metrics.inset
 
@@ -638,6 +655,32 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         view.widthAnchor.constraint(equalToConstant: x).isActive = true
         view.heightAnchor.constraint(equalToConstant: Metrics.barHeight).isActive = true
         return view
+    }
+
+    /// One of a disconnected display's Spaces: it switches, renames and can be
+    /// dragged; one macOS no longer has is dimmed.
+    private func ghostTile(_ row: DisplayOverview.Row, section: DisplayOverview.Section, frame: NSRect) -> TileView {
+        let tile = spaceTile(tileModel(row), frame: frame,
+                             toolTip: [row.name, row.note].compactMap { $0 }.joined(separator: " – "))
+        if let id = row.spaceID {
+            // Mouse-downs go to onPress; these serve VoiceOver and the right-click menu.
+            tile.onClick = { [weak self] in self?.switchTo(.space(id)) }
+            tile.onRename = { [weak self] in
+                guard let self else { return }
+                self.applyNames(self.bar.askNames(for: .space(id)), action: "Rename Space")
+            }
+        } else {
+            tile.alphaValue = 0.55
+            tile.toolTip = [row.name, row.note].compactMap { $0 }.joined(separator: " – ")
+        }
+        if row.remembered != nil {
+            // A disconnected display's Space can also be dragged.
+            tile.onPress = { [weak self, weak tile] event in
+                guard let self, let tile else { return }
+                self.pressGhost(tile, display: section.identifier, row: row, event: event)
+            }
+        }
+        return tile
     }
 
     @objc private func forget(_ sender: NSButton) {
@@ -783,6 +826,47 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
     private func placeholder(at windowPoint: NSPoint, display: String) -> String? {
         placeholders.first { $0.display == display && $0.view.convert($0.view.bounds, to: nil).contains(windowPoint) }?
             .columnKey
+    }
+
+    /// Mouse-down on a column heading: a drag onto another heading swaps the two
+    /// logical spaces, a quick click switches every display, Control-click or
+    /// double-click renames it.
+    private func pressHeading(_ tile: TileView, key: String, orderKey: String, event: NSEvent) {
+        if event.modifierFlags.contains(.control) || event.clickCount == 2 {
+            applyNames(bar.askNames(for: .logical(key)), action: "Rename Logical Space")
+            return
+        }
+        let result = track(event, from: tile, hint: "Drop on another tile name to swap the two columns.",
+                           target: { [weak self] point in self?.heading(at: point, other: orderKey) },
+                           highlight: { [weak self] over in
+                               self?.headings.forEach { $0.view.dropTarget = $0.orderKey == over }
+                           })
+        switch result {
+        case .click:
+            if isQuick(event) { switchTo(.logical(key)) }
+        case .dropped(let other?):
+            swapColumns(orderKey, other)
+        case .dropped(nil):
+            break
+        }
+    }
+
+    /// The order key of the heading under a window point, unless it's `other` (the one dragged).
+    private func heading(at windowPoint: NSPoint, other: String) -> String? {
+        headings.first { $0.orderKey != other && $0.view.convert($0.view.bounds, to: nil).contains(windowPoint) }?
+            .orderKey
+    }
+
+    /// Swaps two logical spaces' places and registers the undo. A swap is its
+    /// own inverse, so the undo swaps again, which registers the redo.
+    private func swapColumns(_ first: String, _ second: String) {
+        guard bar.swapTiles(first, second) else { return }
+        reload(force: true)
+        guard let undo = window?.undoManager else { return }
+        undo.registerUndo(withTarget: self) { target in
+            MainActor.assumeIsolated { target.swapColumns(first, second) }
+        }
+        undo.setActionName("Swap Tiles")
     }
 
     /// Mouse-down on a disconnected display's Space: a drag moves it, a quick
