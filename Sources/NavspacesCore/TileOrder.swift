@@ -20,18 +20,21 @@ public struct TileOrder: Equatable, Sendable {
     /// A logical space as the order sees it.
     public struct Entry: Equatable, Sendable {
         public let orderKey: String
-        /// Its Spaces' name keys (`Space.nameKey`): a rename keeps them, so
-        /// they tell which old entry a renamed logical space was.
-        public let spaces: Set<String>
+        /// Its Spaces' ids (`Space.managedID`). Neither a rename nor a Mission
+        /// Control reorder changes them (a first desktop's name key, which
+        /// follows its position, does), so they tell which old entry a logical
+        /// space with a new order key was. Compared only with the previous
+        /// refresh, within which macOS keeps the ids.
+        public let spaces: Set<UInt64>
 
-        public init(orderKey: String, spaces: Set<String>) {
+        public init(orderKey: String, spaces: Set<UInt64>) {
             self.orderKey = orderKey
             self.spaces = spaces
         }
 
         /// A logical space's entry: its order key and its Spaces.
         public init(_ column: LogicalSpaces.Column) {
-            self.init(orderKey: column.orderKey, spaces: Set(column.cells.map(\.space.nameKey)))
+            self.init(orderKey: column.orderKey, spaces: Set(column.cells.map(\.space.managedID)))
         }
     }
 
@@ -65,8 +68,9 @@ public struct TileOrder: Equatable, Sendable {
     }
 
     /// Brings the order up to date after the logical spaces were worked out
-    /// again: a logical space that was renamed (same Spaces, new key, old key
-    /// gone) keeps its place under the new key, and any other new one is added
+    /// again: a logical space whose order key changed (same Spaces, new key,
+    /// old key gone: a rename, or a first desktop moved in Mission Control)
+    /// keeps its place under the new key, and any other new one is added
     /// at the end. When the list is full, the oldest entries not in use make
     /// room; if none can go, nothing is added. Returns whether it changed.
     @discardableResult

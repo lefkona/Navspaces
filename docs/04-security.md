@@ -22,7 +22,7 @@ An attacker can only reach the app through the ways it connects to the rest of t
 | Network (outgoing or listening) | **No.** No networking code, no network entitlement needed, verified on the binary in CI. |
 | IPC: XPC, Mach services, Apple Events, URL schemes, distributed notifications | **No.** The app registers none and accepts none. |
 | Files read | Own preferences; `com.apple.symbolichotkeys` (read-only). |
-| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces). |
+| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
 | Processes launched | **None.** |
 | Scripts | **None** (no AppleScript, no shell, no JavaScript). |
 | Event taps (reading keyboard/mouse) | **None.** The app only *posts* events; it never listens to your typing. With "Option-Control-drag windows to Spaces" on, it samples the pointer position, which mouse buttons are down and which modifier keys are held (public `NSEvent.mouseLocation`, `pressedMouseButtons`, `modifierFlags`) 20 times a second. No key codes, no typed text, no event tap or global monitor, no permission. |

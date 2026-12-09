@@ -66,8 +66,8 @@ final class TileOrderTests: XCTestCase {
         XCTAssertNil(order.rank(of: "old0"))  // the oldest unused entry went first
     }
 
-    /// An entry with Spaces "S-<n>".
-    private func e(_ key: String, _ spaces: Int...) -> TileOrder.Entry {
-        TileOrder.Entry(orderKey: key, spaces: Set(spaces.map { "S-\($0)" }))
+    /// An entry with the Spaces of these ids.
+    private func e(_ key: String, _ spaces: UInt64...) -> TileOrder.Entry {
+        TileOrder.Entry(orderKey: key, spaces: Set(spaces))
     }
 }

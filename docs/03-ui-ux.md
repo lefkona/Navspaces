@@ -80,7 +80,7 @@ Double-clicking or right-clicking a heading renames every Space in the column. D
 
 The disconnected displays follow the grid, with a dashed border, "last connected" in the name's tooltip, and a Forget button. Their Spaces line up under the columns of their logical spaces, with an empty dashed cell where the display has none; Spaces in no column (not found, or full-screen) follow after the columns. One of their Spaces can be dragged onto the row of the display it is on now, which moves it into that display's group; this changes only the grouping.
 
-Command-Z undoes renames, Tile displayed changes, drags and Forget, and Shift-Command-Z redoes them, until the window closes.
+Command-Z undoes renames, Tile displayed changes, drags, swaps and Forget, and Shift-Command-Z redoes them, until the window closes.
 
 At the bottom, the Advanced section has tick boxes for "Floating bar when the menu bar item is hidden" ✓ (on by default), "Show apps on hover" ✓ (on by default), "Option-Control-drag windows to Spaces" (off by default) and "Launch at login". Each one takes effect at once, and Launch at login shows what macOS really did. The whole window updates live.
 

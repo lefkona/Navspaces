@@ -69,6 +69,22 @@ final class LogicalSpacesTests: XCTestCase {
         XCTAssertEqual(logical(after, names, order: order).columns.map { $0.cells[0].space.managedID }, [1, 2, 3])
     }
 
+    func testUnnamedFirstDesktopWithoutUUIDKeepsPlaceWhenMovedInMissionControl() {
+        // macOS leaves the first desktop's uuid empty, so its key follows its position.
+        let snap = { (ids: [Int]) in
+            SnapshotParser.parse([Fixtures.display("AAAA-1111", current: 1,
+                                                   spaces: ids.map { Fixtures.space($0, uuid: $0 == 1 ? "" : "U-\($0)") })])
+        }
+        let names = Names(storedSpaces: ["space:U-2": "Home", "space:U-3": "Tech"], storedDisplays: nil)
+        let before = logical(snap([1, 2, 3]), names)
+        var order = TileOrder()
+        order.update(previous: [], current: before.columns.map(TileOrder.Entry.init))
+        // Mission Control: Home moved in front of the unnamed first desktop.
+        let moved = logical(snap([2, 1, 3]), names, order: order)
+        order.update(previous: before.columns.map(TileOrder.Entry.init), current: moved.columns.map(TileOrder.Entry.init))
+        XCTAssertEqual(logical(snap([2, 1, 3]), names, order: order).columns.map { $0.cells[0].space.managedID }, [1, 2, 3])
+    }
+
     func testCaseInsensitive() {
         let (snapshot, names) = make([("AAAA-1111", 1, [(1, "Home")]), ("BBBB-2222", 4, [(4, "home")])])
         let result = logical(snapshot, names)
