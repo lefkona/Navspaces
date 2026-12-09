@@ -103,7 +103,7 @@ The manual tests run on a real Mac with macOS 26 or 27 and take about 20 minutes
 | P3 | **Signature and hardening:** `codesign -dv --verbose=4` and `codesign -d --entitlements -` on the app | `flags=0x10000(runtime)`, no entitlements |
 | P4 | **Library injection:** `DYLD_INSERT_LIBRARIES=/tmp/x.dylib /Applications/Navspaces.app/Contents/MacOS/Navspaces` | Library is ignored (hardened runtime strips DYLD vars) |
 | P5 | **Hostile names:** rename a Space to 200 characters, to text containing U+202E, to `%@%n%s`, to emoji/combining characters; type the same into a Tile displayed field | Stored ≤ 24 characters (≤ 2 for Tile displayed), overrides removed, displayed literally, no crash |
-| P6 | **Corrupt preferences:** `defaults write io.github.lefkona.Navspaces spaceNames -string garbage` (and the same for `tileLabels`), also an array of 10,000 items, then relaunch | App starts with defaults, no crash |
+| P6 | **Corrupt preferences:** `defaults write io.github.lefkona.Navspaces spaceNames -string garbage` (and the same for `tileLabels` and `tileOrder`), also an array of 10,000 items, then relaunch | App starts with defaults, no crash |
 | P7 | **Keystroke scope:** with TextEdit focused, click tiles quickly 20 times | Only Space switches happen; no characters typed into TextEdit |
 | P8 | **Permission revoked mid-run:** remove Accessibility while running, click a tile | No crash; amber **!** and clear message |
 | P9 | **Shortcut off:** turn off "Switch to Desktop 3", click tile 3 | Message names the shortcut to turn on; nothing else pressed |
