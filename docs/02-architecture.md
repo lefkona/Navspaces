@@ -12,7 +12,7 @@ An app like Navspaces has to solve three problems that macOS doesn't solve for i
 
 The app therefore uses `CGSCopyManagedDisplaySpaces`, a private function in SkyLight that CoreGraphics re-exports, together with `CGSGetActiveSpace` to learn which display you are using. This combination was **chosen** because it is read-only and returns every display with its Spaces and its current Space. Many Spaces tools (Spaceman, yabai, Amethyst, Hammerspoon) have used it for over 10 years, and it works on macOS 26 and 27. The risk is that Apple could change it. That risk is reduced by defensive parsing and by a clear "can't read Spaces" warning in place of a crash.
 
-The hover icons (F10) need one more piece of information, namely which Space each window is on, and macOS has no public way to ask that either. For this the app combines `CGSCopySpacesForWindows`, which is private and read-only, with the public window list (`CGWindowListCopyWindowInfo`), and this pair was also **chosen**. Only window numbers and owning processes are used; titles would need Screen Recording and are never read. The code lives in `SpaceAppsReader.swift` only. The alternative considered was to remember the apps seen on each Space while it was showing, which needs only public API but would often be out of date.
+The hover icons (F10) need one more piece of information, namely which Space each window is on, and macOS has no public way to ask that either. For this the app combines `CGSCopySpacesForWindows`, which is private and read-only, with the public window list (`CGWindowListCopyWindowInfo`), and this pair was also **chosen**. Only each window's number, owning process, layer, alpha and size are used; titles would need Screen Recording and are never read. The code lives in `SpaceAppsReader.swift` only. The alternative considered was to remember the apps seen on each Space while it was showing, which needs only public API but would often be out of date.
 
 A third option, screen-scraping Mission Control or the Accessibility tree of the Dock, was **rejected** because it is fragile, slow and needs more permissions.
 
@@ -50,7 +50,7 @@ The last group of choices keeps the code easy to audit. Each one exists to reduc
 | Swift 6 toolchain (Swift 5 language mode), AppKit, Foundation, CoreGraphics, ServiceManagement | All Apple system frameworks. No third-party code, so nothing to vet but our own. |
 | Swift Package Manager, no `.xcodeproj` | A `Package.swift` is 30 readable lines; an Xcode project file is thousands of opaque lines. Builds the same on CI and on any Mac with `swift build`. |
 | One tiny C target for the private, read-only function declarations | Correct C calling convention and CoreFoundation ownership rules (`CF_RETURNS_RETAINED`) instead of Swift `@_silgen_name` hacks. If Apple removes a symbol, the build fails loudly on CI instead of crashing on your Mac. |
-| `scripts/bundle.sh` wraps the binary into `Navspaces.app` | Writes Info.plist, signs with hardened runtime. About 60 lines of readable shell. |
+| `scripts/bundle.sh` wraps the binary into `Navspaces.app` | Writes Info.plist, signs with hardened runtime. About 75 lines of readable shell. |
 
 ## 2.2 Architecture
 
@@ -110,7 +110,7 @@ A single switch moves one display to one Space.
    - Otherwise it presses nothing and explains why.
 2. `KeyPoster` posts the key events with exactly the key code and modifiers stored in your shortcut settings.
 3. `SpaceSwitcher` re-reads the Space list every 50 ms for up to 1 s, timed on the monotonic clock so that a change to the Mac's time can't cut the wait short. The switch has succeeded when that display's current Space is the target.
-4. If the display has not switched, the app retries once after 300 ms. If it still has not switched, the tile gets a red ring and a message gives the exact fix.
+4. If the display has not switched after a Switch to Desktop press, the app presses it once more after 300 ms (a step with Control-arrow isn't repeated, since a second press would step again). If it still has not switched, the tile gets a red ring and a message gives the exact fix.
 5. Clicks that arrive while a switch is in progress are ignored, so fast clicking can't queue up a storm of keystrokes.
 
 ### Switch a logical space (click on a numbered tile)
@@ -140,6 +140,7 @@ Names are the app's only real data, so it matters how each one is keyed and what
 | Logical space | Nothing stored: worked out from the Space names on every refresh (same name, ignoring case = same logical space) | As long as the names do |
 | Tile order | `tileOrder`: one entry per logical space, first tile first; its folded name, or for an unnamed one its Space's key (so a desktop number change doesn't move it) | Reboots, reordering Spaces in Mission Control, renaming (the place moves to the new name) |
 | Unplugged display was built-in | `builtIn` in its `displayMemory` record | Reboots |
+| Remembered Space's macOS id | `id` in its `displayMemory` record, saved with `boot` (`kern.bootsessionuuid`, new at every boot) | Until the Mac restarts: macOS reuses ids, so ids from an earlier boot are dropped and the Space is matched by its uuid key |
 | First Space shown | `firstSpaceBuiltIn` (default on) and `firstSpaceExternal` (default off), set only with `defaults write` | Everything |
 
 When you delete a Space in Mission Control, its old name stays in the preferences, unused, and is ignored. Old entries are capped at 256, so the file can't grow forever. The same goes for the tile order: an entry whose logical space is gone stays (it comes back in place with its display) and is skipped; when the list is full, the oldest unused entries make room.
@@ -162,7 +163,7 @@ This section gathers the technology choices from the sections above into one tab
 
 ## 2.6 Code map
 
-This section lists every file, what it holds and who uses it, so that you can find your way into the code. It is meant as a starting point: each type and function in the code carries a `///` comment with the details. In total the app has about 6,500 lines of Swift including comments (about 2,400 in `NavspacesCore` and about 4,200 in the app), plus about 1,400 lines of tests.
+This section lists every file, what it holds and who uses it, so that you can find your way into the code. It is meant as a starting point: each type and function in the code carries a `///` comment with the details. In total the app has about 7,000 lines of Swift including comments (about 2,650 in `NavspacesCore` and about 4,400 in the app), plus about 1,650 lines of tests.
 
 ### Libraries (frameworks)
 
@@ -200,7 +201,7 @@ This target holds the logic that decides what the app shows and does. None of it
 | `DragArming.swift` | When an Option-Control drag over a tile switches (0.4 s rest, once per visit) |
 | `SpaceApps.swift` | Picks normal app windows out of the window list; which apps are on a Space |
 | `UserManual.swift` | The manual's text (same as `docs/08-user-manual.md`), its Markdown-subset parser, and the release notes |
-| `ManualFigures.swift` | The quick start's pictures as shapes (`ManualFigure`, `FigureShape`) and their SVG form for `docs/images` |
+| `ManualFigures.swift` | The quick start's pictures and the tile legend as shapes (`ManualFigure`, `FigureShape`) and their SVG form for `docs/images` |
 
 ### `Sources/Navspaces` (the app: AppKit glue)
 

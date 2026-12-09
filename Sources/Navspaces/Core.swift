@@ -29,7 +29,7 @@ final class Preferences {
         names = Names(storedSpaces: defaults.object(forKey: Key.spaceNames),
                       storedDisplays: defaults.object(forKey: Key.displayNames),
                       storedLabels: defaults.object(forKey: Key.tileLabels))
-        memory = DisplayMemory(stored: defaults.object(forKey: Key.displayMemory))
+        memory = DisplayMemory(stored: defaults.object(forKey: Key.displayMemory), boot: SystemBoot.current)
         tileOrder = TileOrder(stored: defaults.object(forKey: Key.tileOrder))
     }
 
@@ -89,12 +89,16 @@ final class Preferences {
 /// plus every 60 seconds as a safety net.
 @MainActor
 final class SpaceMonitor {
+    /// How often the Space list is re-read as a safety net.
     static let fallbackInterval: TimeInterval = 60
+    /// How late that safety-net read may run.
+    static let fallbackTolerance: TimeInterval = 5
     /// Bursts of notifications are coalesced into one read.
     static let coalesceDelay: TimeInterval = 0.1
 
     private(set) var snapshot = Snapshot.empty
-    private(set) var lastRead: Date?
+    /// When the Space list was last read (monotonic clock).
+    private(set) var lastRead: ContinuousClock.Instant?
     var onRefresh: ((Snapshot) -> Void)?
 
     private var timer: Timer?
@@ -113,7 +117,7 @@ final class SpaceMonitor {
         timer = Timer.scheduledTimer(withTimeInterval: Self.fallbackInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { _ = self?.refresh() }
         }
-        timer?.tolerance = 5
+        timer?.tolerance = Self.fallbackTolerance
         refresh()
     }
 
@@ -141,7 +145,7 @@ final class SpaceMonitor {
     @discardableResult
     func refresh() -> Snapshot {
         snapshot = SpaceReader.read()
-        lastRead = Date()
+        lastRead = .now
         onRefresh?(snapshot)
         return snapshot
     }
@@ -179,15 +183,16 @@ final class SpaceSwitcher {
         self.monitor = monitor
     }
 
-    /// Switches to one Space. Ignored (`ignoredBusy`) while another switch is running.
-    func switchTo(spaceID: UInt64) async -> Outcome {
+    /// Switches to one Space. Ignored (`ignoredBusy`) while another switch is
+    /// running. `allowSteps` false (Option-Control drag) never steps.
+    func switchTo(spaceID: UInt64, allowSteps: Bool = true) async -> Outcome {
         guard !busy else { return .ignoredBusy }
         busy = true
         defer {
             busy = false
             monitor.refresh()
         }
-        return await perform(spaceID)
+        return await perform(spaceID, allowSteps: allowSteps)
     }
 
     /// Switches several displays (a logical space) one after another, each
@@ -226,11 +231,12 @@ final class SpaceSwitcher {
         }
     }
 
-    /// Plans, presses and confirms one switch.
-    private func perform(_ spaceID: UInt64) async -> Outcome {
+    /// Plans, presses and confirms one switch; `allowSteps` false never steps
+    /// (Option-Control drag presses only Switch to Desktop shortcuts).
+    private func perform(_ spaceID: UInt64, allowSteps: Bool = true) async -> Outcome {
         let snapshot = monitor.peek()
         let plan = SwitchPlanner.plan(to: spaceID, in: snapshot, hotkeys: HotkeyReader.read(),
-                                      pointerDisplay: Screens.pointerIdentifier())
+                                      pointerDisplay: Screens.pointerIdentifier(), allowSteps: allowSteps)
         switch plan {
         case .alreadyThere:
             return .alreadyThere

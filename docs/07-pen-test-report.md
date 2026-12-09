@@ -36,7 +36,7 @@ CI can't click tiles or watch Spaces change, so the remaining tests need a real 
 | P10 | Display hot-plug, sleep/wake | ☐ | |
 | P11 | No windows lost | ☐ | |
 | P12 | Login item cleaned up | ☐ | |
-| P13 | Option-drag scope | ☐ | |
+| P13 | Option-Control drag scope | ☐ | |
 | P14 | Hover icons: no Screen Recording, windows unchanged | ☐ | |
 | P15 | Apps column clicks | ☐ | |
 | P16 | Fallback bar scope | ☐ | |
@@ -45,8 +45,8 @@ The same session on macOS 27 should also confirm that the app behaves as designe
 
 | Check | Result |
 |---|---|
-| One menu bar item, one tile per logical space (same name across displays), numbered in Mission Control order | ☐ |
-| Fallback bar appears within about 2 s when the item is hidden (full-screen app, crowded menu bar) and goes when it's back | ☐ |
+| One menu bar item, one tile per logical space (same name across displays), numbered in tile order | ☐ |
+| Fallback bar appears within about a second when the item is hidden (full-screen app, crowded menu bar) and goes when it's back | ☐ |
 | Tile numbers match "Switch to Desktop N" (click 4 on the second display goes there) | ☐ |
 | Highlight follows Space changes made with the keyboard, trackpad and Mission Control | ☐ |
 | Full-screen app shows as dashed "FS" tile | ☐ |
@@ -68,7 +68,7 @@ The testing so far turned up two problems, both in the build pipeline rather tha
 No design removes every risk. These five remain, and each has been accepted for v0.1 for the reason given:
 
 1. **Private API.** A future macOS could change `CGSCopyManagedDisplaySpaces`. The impact is limited: the menu bar item would show only the amber "!", with no crash and no data loss.
-2. **Accessibility is powerful.** This risk is reduced by the small size of the code (about 6,500 lines of Swift including comments), the key allow-list, the absence of any event reading, the hardened runtime and the CI binary checks. Any future change to `KeyPoster` should be reviewed with care.
+2. **Accessibility is powerful.** This risk is reduced by the small size of the code (about 7,000 lines of Swift including comments), the key allow-list, the absence of any event reading, the hardened runtime and the CI binary checks. Any future change to `KeyPoster` should be reviewed with care.
 3. **Not notarised.** Downloads need the quarantine flag removed. Building from source avoids this.
 4. **Ad-hoc signature.** Accessibility must be granted again after each update, unless you sign with your own certificate (06-operations §6.4).
 5. **CI isn't a real macOS 27 desktop.** Switching, highlighting and Stage Manager behaviour can only be verified on a real Mac (§7.2).

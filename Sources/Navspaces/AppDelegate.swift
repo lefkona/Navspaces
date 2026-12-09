@@ -145,8 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
+    /// Menu › Refresh now: reads the Space list again.
     @objc private func refreshNow() { bar.refreshNow() }
+    /// Menu › Manage displays and spaces.
     @objc private func showManageWindow() { manageWindow.show() }
+    /// Menu › Help › User manual.
     @objc private func showManual() { manualWindow.show() }
 
     /// The version from Info.plist ("dev" when run outside the app bundle).
@@ -166,6 +169,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate()
         if alert.runModal() == .alertSecondButtonReturn { manualWindow.show() }
     }
+
+    /// Menu › Quit Navspaces.
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Setup check
@@ -186,7 +191,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let permission = KeyPoster.hasPermission
         let readable = !snapshot.isEmpty
         let spans = snapshot.displays.first?.spansAllDisplays ?? false
-        let ago = monitor.lastRead.map { Int(Date().timeIntervalSince($0)) } ?? -1
+        let ago = monitor.lastRead.map { Int((ContinuousClock.now - $0).components.seconds) } ?? -1
 
         return [
             Check(ok: permission, title: "Accessibility permission",
@@ -224,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default:
             break
         }
-        bar.redraw()
+        // Read again, so the amber "!" reflects what the user may have just fixed.
+        bar.refreshNow()
     }
 }
