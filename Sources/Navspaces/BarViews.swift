@@ -56,9 +56,8 @@ enum Metrics {
     static let gap: CGFloat = 4
     static let groupPadding: CGFloat = 6
     static let normalTile: ClosedRange<CGFloat> = 64...150
-    static let compactTile: ClosedRange<CGFloat> = 40...90
 
-    // Fonts grow with the bar's height; `scale` is 1 at the default height.
+    /// Fonts grow with the bar's height; `scale` is 1 at the default height.
     static func tileFont(_ scale: CGFloat, bold: Bool) -> NSFont {
         NSFont.systemFont(ofSize: 11 * scale, weight: bold ? .bold : .medium)
     }
@@ -154,7 +153,6 @@ extension NSView {
 @MainActor
 final class TileView: NSView {
     let model: TileModel
-    let compact: Bool
     let scale: CGFloat
     var onClick: (() -> Void)?
     var onRename: (() -> Void)?
@@ -178,9 +176,8 @@ final class TileView: NSView {
     var onPress: ((NSEvent) -> Void)?
 
     /// A tile showing `model`; `scale` enlarges its fonts (column headings).
-    init(model: TileModel, compact: Bool, scale: CGFloat) {
+    init(model: TileModel, scale: CGFloat) {
         self.model = model
-        self.compact = compact
         self.scale = scale
         super.init(frame: .zero)
         toolTip = model.name
@@ -218,13 +215,13 @@ final class TileView: NSView {
     override func mouseExited(with event: NSEvent) { onHover?(false) }
 
     /// The width that fits the tile's number and name, within the allowed range.
-    static func width(for model: TileModel, compact: Bool, scale: CGFloat) -> CGFloat {
+    static func width(for model: TileModel, scale: CGFloat) -> CGFloat {
         let font = Metrics.tileFont(scale, bold: model.state != .normal)
         let text = (model.name as NSString).size(withAttributes: [.font: font]).width
         let number = model.number.isEmpty ? 0
             : (model.number as NSString).size(withAttributes: [.font: Metrics.numberFont(scale)]).width + 6
-        let range = compact ? Metrics.compactTile : Metrics.normalTile
-        let padding: CGFloat = compact ? 12 : 18
+        let range = Metrics.normalTile
+        let padding: CGFloat = 18
         return min(max(ceil(text + number + padding), range.lowerBound * scale), range.upperBound * scale)
     }
 
@@ -267,6 +264,7 @@ final class TileView: NSView {
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
 
+    /// The right-click menu's Rename item.
     @objc private func renameFromMenu() { onRename?() }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -305,7 +303,7 @@ final class TileView: NSView {
         if model.isFullScreen { path.setLineDash([3, 2], count: 2, phase: 0) }
         path.stroke()
 
-        let padding: CGFloat = compact ? 6 : 9
+        let padding: CGFloat = 9
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byTruncatingTail
         var x = padding
@@ -380,7 +378,6 @@ final class DisplayLabelView: NSView {
     var onRename: (() -> Void)?
     var onReset: (() -> Void)?
     var canReset = false
-    var onDrag: ((NSEvent) -> Void)?
     /// Labels the Spaces of a disconnected display: dimmer, can't be renamed here.
     let ghost: Bool
 
@@ -417,8 +414,6 @@ final class DisplayLabelView: NSView {
             rightMouseDown(with: event)
         } else if event.clickCount == 2 {
             onRename?()
-        } else {
-            onDrag?(event)
         }
     }
 
@@ -436,7 +431,9 @@ final class DisplayLabelView: NSView {
         NSMenu.popUpContextMenu(menu, with: event, for: self)
     }
 
+    /// The right-click menu's Rename display item.
     @objc private func renameFromMenu() { onRename?() }
+    /// The right-click menu's Reset to default name item.
     @objc private func resetFromMenu() { onReset?() }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -450,7 +447,7 @@ final class DisplayLabelView: NSView {
     }
 }
 
-/// A thin vertical line between display areas.
+/// A thin horizontal line (in the Manage window, above the hint).
 @MainActor
 final class DividerView: NSView {
     override func draw(_ dirtyRect: NSRect) {

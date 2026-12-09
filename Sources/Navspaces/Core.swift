@@ -89,12 +89,16 @@ final class Preferences {
 /// plus every 60 seconds as a safety net.
 @MainActor
 final class SpaceMonitor {
+    /// How often the Space list is re-read as a safety net.
     static let fallbackInterval: TimeInterval = 60
+    /// How late that safety-net read may run.
+    static let fallbackTolerance: TimeInterval = 5
     /// Bursts of notifications are coalesced into one read.
     static let coalesceDelay: TimeInterval = 0.1
 
     private(set) var snapshot = Snapshot.empty
-    private(set) var lastRead: Date?
+    /// When the Space list was last read (monotonic clock).
+    private(set) var lastRead: ContinuousClock.Instant?
     var onRefresh: ((Snapshot) -> Void)?
 
     private var timer: Timer?
@@ -113,7 +117,7 @@ final class SpaceMonitor {
         timer = Timer.scheduledTimer(withTimeInterval: Self.fallbackInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { _ = self?.refresh() }
         }
-        timer?.tolerance = 5
+        timer?.tolerance = Self.fallbackTolerance
         refresh()
     }
 
@@ -141,7 +145,7 @@ final class SpaceMonitor {
     @discardableResult
     func refresh() -> Snapshot {
         snapshot = SpaceReader.read()
-        lastRead = Date()
+        lastRead = .now
         onRefresh?(snapshot)
         return snapshot
     }

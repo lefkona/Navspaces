@@ -157,9 +157,12 @@ enum KeyPoster {
         return true
     }
 
-    /// A short pause between key events, so macOS sees each one separately.
+    /// The pause between key events, so macOS sees each one separately.
+    private static let keyPause: Duration = .milliseconds(8)
+
+    /// A short pause between key events (`keyPause`).
     private static func pause() async {
-        try? await Task.sleep(for: .milliseconds(8))
+        try? await Task.sleep(for: keyPause)
     }
 }
 

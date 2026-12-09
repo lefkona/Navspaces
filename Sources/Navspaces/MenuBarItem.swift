@@ -450,11 +450,13 @@ final class MenuBarItem: NSObject {
         return NSScreen.screens.contains { $0.frame.contains(middle) }
     }
 
+    /// A click on the status item: handled by the tiles view.
     @objc private func buttonClicked(_ sender: Any?) {
         guard let event = NSApp.currentEvent else { return }
         view.buttonClicked(event)
     }
 
+    /// The status item's window moved, changed screen or visibility.
     @objc private func windowChanged(_ note: Notification) {
         guard let window = note.object as? NSWindow, window === item.button?.window else { return }
         onVisibilityChange?()

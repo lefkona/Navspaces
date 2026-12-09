@@ -45,6 +45,15 @@ final class BarController {
     static let hideDelay: TimeInterval = 0.25
     /// How long a tile keeps its red ring after a failed switch.
     static let failureMarkDuration: TimeInterval = 3.5
+    /// How often the menu bar item's visibility is checked, besides macOS's
+    /// occlusion notifications.
+    static let fallbackPollInterval: TimeInterval = 2
+    /// How late that visibility check may run.
+    static let fallbackPollTolerance: TimeInterval = 1
+    /// How often the pointer is sampled during an Option-Control drag (20 times a second).
+    static let dragSampleInterval: TimeInterval = 0.05
+    /// How late a drag sample may run.
+    static let dragSampleTolerance: TimeInterval = 0.02
     /// Whether the setup check has something to fix (shows the amber "!").
     /// Asked once per Space refresh, not on every redraw: it reads the
     /// shortcut settings from disk.
@@ -73,10 +82,10 @@ final class BarController {
             view.onHover = { [weak self] tile, inside in self?.hover(tile, inside: inside) }
         }
         menuItem.onVisibilityChange = { [weak self] in self?.checkFallback() }
-        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.fallbackPollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkFallback() }
         }
-        timer.tolerance = 1
+        timer.tolerance = Self.fallbackPollTolerance
         RunLoop.main.add(timer, forMode: .common)
         fallbackTimer = timer
     }
@@ -619,10 +628,10 @@ final class BarController {
             redraw()
         }
         guard on else { return }
-        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.dragSampleInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.dragTick() }
         }
-        timer.tolerance = 0.02
+        timer.tolerance = Self.dragSampleTolerance
         RunLoop.main.add(timer, forMode: .common)
         dragTimer = timer
     }
