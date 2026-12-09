@@ -18,6 +18,8 @@ final class Preferences {
         static let displayMemory = "displayMemory"
         static let firstSpaceBuiltIn = "firstSpaceBuiltIn"
         static let firstSpaceExternal = "firstSpaceExternal"
+        /// The logical spaces' order keys, first tile first.
+        static let tileOrder = "tileOrder"
     }
 
     private(set) var names: Names
@@ -28,6 +30,7 @@ final class Preferences {
                       storedDisplays: defaults.object(forKey: Key.displayNames),
                       storedLabels: defaults.object(forKey: Key.tileLabels))
         memory = DisplayMemory(stored: defaults.object(forKey: Key.displayMemory))
+        tileOrder = TileOrder(stored: defaults.object(forKey: Key.tileOrder))
     }
 
     /// Changes the names and saves them.
@@ -44,6 +47,14 @@ final class Preferences {
     /// Changes the remembered displays; saves only when `change` reports a change.
     func updateMemory(_ change: (inout DisplayMemory) -> Bool) {
         if change(&memory) { defaults.set(memory.stored, forKey: Key.displayMemory) }
+    }
+
+    /// The order of the logical spaces' tiles, chosen by the user.
+    private(set) var tileOrder: TileOrder
+
+    /// Changes the tile order; saves only when `change` reports a change.
+    func updateTileOrder(_ change: (inout TileOrder) -> Bool) {
+        if change(&tileOrder) { defaults.set(tileOrder.keys, forKey: Key.tileOrder) }
     }
 
     /// Whether first Spaces are shown: built-in display yes, external displays
