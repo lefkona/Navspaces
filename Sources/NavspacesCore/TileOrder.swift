@@ -28,6 +28,11 @@ public struct TileOrder: Equatable, Sendable {
             self.orderKey = orderKey
             self.spaces = spaces
         }
+
+        /// A logical space's entry: its order key and its Spaces.
+        public init(_ column: LogicalSpaces.Column) {
+            self.init(orderKey: column.orderKey, spaces: Set(column.cells.map(\.space.nameKey)))
+        }
     }
 
     /// The order keys, first tile first. This is what is stored.

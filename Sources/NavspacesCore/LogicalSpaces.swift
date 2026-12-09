@@ -11,9 +11,10 @@ public enum TileTarget: Hashable, Sendable {
 /// Spaces with the same name on different displays form one logical space.
 ///
 /// Clicking a logical space switches every display that has a Space in it.
-/// Nothing is stored: the grouping is worked out from the Space names each
+/// The grouping isn't stored: it is worked out from the Space names each
 /// time, so renaming a Space moves it to another logical space. A Space
-/// nobody named ("Desktop N") is a logical space of its own.
+/// nobody named ("Desktop N") is a logical space of its own. Only their order
+/// is stored (`TileOrder`), so Mission Control's order doesn't move the tiles.
 ///
 /// An unplugged display's Spaces, which macOS moved onto a connected display,
 /// stay in their logical spaces as that display's cells (after the connected
@@ -84,6 +85,10 @@ public struct LogicalSpaces: Equatable, Sendable {
         /// Set on a column started by a second Space with the same name on one
         /// display: that display's identifier.
         public let duplicateOn: String?
+        /// Its place in `TileOrder`: `key` for a logical space the user named,
+        /// else its Space's `nameKey` ("Desktop N" follows the desktop number,
+        /// which Mission Control changes; the Space's own key doesn't).
+        public let orderKey: String
 
         /// The display's cell (an unplugged display's too).
         public func cell(on display: String) -> Cell? {
@@ -169,10 +174,13 @@ public struct LogicalSpaces: Equatable, Sendable {
     public let fullScreen: [Cell]
 
     /// - Parameters:
+    ///   - order: the stored tile order; logical spaces it doesn't have follow,
+    ///     in the order their names first appear.
     ///   - screenOrder: display identifiers in macOS's display order (main display first).
     ///   - showsFirstSpace: false for a display whose first Space is hidden
     ///     (asked for unplugged displays too).
-    public init(snapshot: Snapshot, memory: DisplayMemory, names: Names, screenOrder: [String],
+    public init(snapshot: Snapshot, memory: DisplayMemory, names: Names, order: TileOrder = TileOrder(),
+                screenOrder: [String],
                 showsFirstSpace: (String) -> Bool) {
         /// A column while it's being filled.
         struct Draft {
@@ -236,13 +244,20 @@ public struct LogicalSpaces: Equatable, Sendable {
             }
         }
 
-        columns = drafts.enumerated().map { offset, draft in
+        // The stored order first; the rest as their names first appear.
+        let ranked = drafts.enumerated().map { offset, draft -> (draft: Draft, orderKey: String, rank: (Int, Int)) in
+            let orderKey = draft.cells.first.map { draft.title == Names.defaultName(for: $0.space) ? $0.space.nameKey : draft.key }
+                ?? draft.key
+            return (draft, orderKey, (order.rank(of: orderKey) ?? Int.max, offset))
+        }
+        columns = ranked.sorted { $0.rank < $1.rank }.enumerated().map { offset, entry in
+            let draft = entry.draft
             // Shown on a display when it shows one of its Spaces there.
             let displays = Set(draft.cells.map { $0.onDisplay.lowercased() })
             let showing = Set(draft.cells.filter(\.isCurrent).map { $0.onDisplay.lowercased() })
             let state: State = showing.isEmpty ? .none : (showing.count == displays.count ? .all : .some)
             return Column(key: draft.key, number: offset + 1, title: draft.title, cells: draft.cells,
-                          state: state, duplicateOn: draft.duplicateOn)
+                          state: state, duplicateOn: draft.duplicateOn, orderKey: entry.orderKey)
         }
         self.fullScreen = fullScreen
     }

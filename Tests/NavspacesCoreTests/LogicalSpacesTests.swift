@@ -22,8 +22,8 @@ final class LogicalSpacesTests: XCTestCase {
 
     private func logical(_ snapshot: Snapshot, _ names: Names, memory: DisplayMemory = DisplayMemory(),
                          screenOrder: [String] = ["AAAA-1111", "BBBB-2222"],
-                         showsFirstSpace: (String) -> Bool = { _ in true }) -> LogicalSpaces {
-        LogicalSpaces(snapshot: snapshot, memory: memory, names: names, screenOrder: screenOrder,
+                         showsFirstSpace: (String) -> Bool = { _ in true }, order: TileOrder = TileOrder()) -> LogicalSpaces {
+        LogicalSpaces(snapshot: snapshot, memory: memory, names: names, order: order, screenOrder: screenOrder,
                       showsFirstSpace: showsFirstSpace)
     }
 
@@ -40,6 +40,33 @@ final class LogicalSpacesTests: XCTestCase {
         XCTAssertEqual(result.columns[0].cells.map(\.space.managedID), [1, 4])
         XCTAssertEqual(result.columns[0].cells.map(\.display), ["AAAA-1111", "BBBB-2222"])
         XCTAssertEqual(result.columns[2].cells.map(\.space.managedID), [3, 6])
+    }
+
+    func testStoredOrderSortsColumnsAndNumbers() {
+        let (snapshot, names) = homeMusicTech
+        let result = logical(snapshot, names, order: TileOrder(keys: ["home", "tech", "music"]))
+        XCTAssertEqual(result.columns.map(\.title), ["Home", "Tech", "Music"])
+        XCTAssertEqual(result.columns.map(\.number), [1, 2, 3])
+        XCTAssertEqual(result.columns[1].cells.map(\.space.managedID), [3, 6])  // Spaces go with their column
+    }
+
+    func testColumnsMissingFromOrderFollowInNaturalOrder() {
+        let (snapshot, names) = homeMusicTech
+        XCTAssertEqual(logical(snapshot, names, order: TileOrder(keys: ["tech", "gone"])).columns.map(\.title),
+                       ["Tech", "Home", "Music"])
+    }
+
+    func testOrderKeyIsNameOrSpaceKey() {
+        let (snapshot, names) = make([("AAAA-1111", 1, [(1, "Home"), (2, nil)])])
+        XCTAssertEqual(logical(snapshot, names).columns.map(\.orderKey), ["home", "space:U-2"])
+    }
+
+    func testUnnamedSpaceKeepsPlaceWhenMissionControlReorders() {
+        // Space 2 (unnamed) was second; Mission Control moved it first, so it is now "Desktop 1".
+        let (before, names) = make([("AAAA-1111", 1, [(1, "Home"), (2, nil), (3, "Tech")])])
+        let order = TileOrder(keys: logical(before, names).columns.map(\.orderKey))
+        let (after, _) = make([("AAAA-1111", 1, [(2, nil), (1, "Home"), (3, "Tech")])])
+        XCTAssertEqual(logical(after, names, order: order).columns.map { $0.cells[0].space.managedID }, [1, 2, 3])
     }
 
     func testCaseInsensitive() {
