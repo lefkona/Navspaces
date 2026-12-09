@@ -14,7 +14,7 @@ Menu bar, two displays, three logical spaces (Home, Music, Tech) and a full-scre
     └ logical ┘  └ FS ┘
 ```
 
-The item holds one small square tile for each logical space, which is a set of Spaces with the same name on different displays. Each tile is 20 pt, inside the 22 pt that macOS gives menu bar items (the menu bars themselves are about 30 pt, or 33 pt beside the notch). The tiles sit 3 pt apart and are numbered 1, 2, 3 … in tile order. At first that is the order the names first appear, starting with the main display and following Mission Control's order; after that it is the app's own order (`tileOrder` in its preferences), which the user changes in the Manage window and which Mission Control doesn't change. A new logical space goes at the end. A logical space with a Tile displayed value shows those 1–2 characters instead of its number, drawn smaller if they are too wide for the square.
+The item holds one small square tile for each logical space, which is a set of Spaces with the same name on different displays. Each tile is 22 pt, filling the 22 pt that macOS gives menu bar items, the most that isn't clipped (the menu bars themselves are about 30 pt, or 33 pt beside the notch, so there is still room around the tiles). The tiles sit 3 pt apart and are numbered 1, 2, 3 … in tile order. At first that is the order the names first appear, starting with the main display and following Mission Control's order; after that it is the app's own order (`tileOrder` in its preferences), which the user changes in the Manage window and which Mission Control doesn't change. A new logical space goes at the end. A logical space with a Tile displayed value shows those 1–2 characters instead of its number, drawn smaller if they are too wide for the square.
 
 The tiles for full-screen app Spaces come next, 9 pt further along. They have a dashed outline and the letters "FS", and each one switches only its own display.
 
@@ -92,7 +92,7 @@ Menu › Help › User manual opens a normal, read-only window with the user man
 
 ### The menu
 
-The menu lists Manage displays and spaces first, with a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", and Quit.
+The menu lists Manage displays and spaces first, in bold and 1 pt larger than the other items, with the system's two-displays symbol (`display.2`) to its left (opted in with `preferredImageVisibility = .visible`, since macOS 27 hides menu item images by default), and a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", a build line ("Build 0.1.0_20261209232807": the release and the local time `scripts/bundle.sh` built it, from `NavspacesBuildID` in the Info.plist; its last 4 digits, the minutes and seconds, a weight heavier (medium) so two builds of one day are told apart at a glance; left out when missing or malformed), and Quit.
 
 ### Keyboard
 
