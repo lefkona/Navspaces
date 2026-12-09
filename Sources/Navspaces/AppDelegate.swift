@@ -77,8 +77,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Builds the menu each time it opens, so the setup check count is current.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        // First, on its own: the window for renaming and the on/off settings (Advanced).
-        add(menu, "Manage displays and spaces", #selector(showManageWindow))
+        // First, on its own, bold, a point larger and with an icon: the window
+        // for renaming and the on/off settings (Advanced).
+        let manage = add(menu, "Manage displays and spaces", #selector(showManageWindow))
+        manage.attributedTitle = NSAttributedString(string: manage.title, attributes: [
+            .font: NSFont.boldSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize + Self.manageFontStep),
+        ])
+        manage.image = NSImage(systemSymbolName: Self.manageSymbol, accessibilityDescription: nil)
+        // macOS 27 hides menu item images unless the item asks for them. The
+        // property is only in the macOS 27 SDK (Swift 6.4); older SDKs skip it.
+        #if compiler(>=6.4)
+        if #available(macOS 27.0, *) { manage.preferredImageVisibility = .visible }
+        #endif
         menu.addItem(.separator())
         let issues = setupIssues().count
         add(menu, issues == 0 ? "Setup check…" : "Setup check… (\(issues) to fix)", #selector(showSetupCheck))
@@ -93,14 +103,46 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let info = NSMenuItem(title: "Navspaces \(version) · no network access", action: nil, keyEquivalent: "")
         info.isEnabled = false
         menu.addItem(info)
+        if let buildID = BuildID.validated(Bundle.main.object(forInfoDictionaryKey: BuildID.infoKey)) {
+            let build = NSMenuItem(title: "Build \(buildID)", action: nil, keyEquivalent: "")
+            build.attributedTitle = Self.buildTitle(buildID)
+            build.isEnabled = false
+            menu.addItem(build)
+        }
         add(menu, "Quit Navspaces", #selector(quit), key: "q")
     }
 
-    /// Adds an item that calls `action` on this object.
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") {
+    /// How many points larger than the rest of the menu Manage displays and
+    /// spaces is drawn: the smallest step that still shows.
+    private static let manageFontStep: CGFloat = 1
+
+    /// The system symbol beside Manage displays and spaces (two displays).
+    /// Drawn by macOS, so the app still bundles no image files.
+    private static let manageSymbol = "display.2"
+
+    /// "Build <id>", greyed like the version line, with the id's last 4 digits
+    /// a weight heavier (medium), so they stand out only slightly. An
+    /// attributed title isn't greyed by macOS, so its colour is set here.
+    private static func buildTitle(_ id: String) -> NSAttributedString {
+        let size = NSFont.menuFont(ofSize: 0).pointSize
+        let color = NSColor.disabledControlTextColor
+        let (head, tail) = BuildID.emphasis(id)
+        let title = NSMutableAttributedString(string: "Build " + head, attributes: [
+            .font: NSFont.menuFont(ofSize: size), .foregroundColor: color,
+        ])
+        title.append(NSAttributedString(string: tail, attributes: [
+            .font: NSFont.systemFont(ofSize: size, weight: .medium), .foregroundColor: color,
+        ]))
+        return title
+    }
+
+    /// Adds an item that calls `action` on this object, and returns it.
+    @discardableResult
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         menu.addItem(item)
+        return item
     }
 
     @objc private func refreshNow() { bar.refreshNow() }
