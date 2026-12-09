@@ -77,12 +77,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Builds the menu each time it opens, so the setup check count is current.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        // First, on its own, bold, in the accent colour and with an icon: the
-        // window for renaming and the on/off settings (Advanced).
+        // First, on its own, bold, a point larger and with an icon: the window
+        // for renaming and the on/off settings (Advanced).
         let manage = add(menu, "Manage displays and spaces", #selector(showManageWindow))
         manage.attributedTitle = NSAttributedString(string: manage.title, attributes: [
-            .font: NSFont.boldSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize),
-            .foregroundColor: NSColor.controlAccentColor,
+            .font: NSFont.boldSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize + Self.manageFontStep),
         ])
         manage.image = NSImage(systemSymbolName: Self.manageSymbol, accessibilityDescription: nil)
         // macOS 27 hides menu item images unless the item asks for them. The
@@ -111,6 +110,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         add(menu, "Quit Navspaces", #selector(quit), key: "q")
     }
+
+    /// How many points larger than the rest of the menu Manage displays and
+    /// spaces is drawn: the smallest step that still shows.
+    private static let manageFontStep: CGFloat = 1
 
     /// The system symbol beside Manage displays and spaces (two displays).
     /// Drawn by macOS, so the app still bundles no image files.
