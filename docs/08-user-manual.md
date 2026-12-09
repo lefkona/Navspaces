@@ -130,7 +130,7 @@ The tile gets a thick ring. When it has had the ring for a moment, the display y
 
 Only that display switches. A tile whose logical space has no Space on that display doesn't react.
 
-Navspaces never moves windows itself: you hold the window, and Navspaces only presses the desktop shortcut.
+Navspaces never moves windows itself: you hold the window, and Navspaces only presses the desktop's Switch to Desktop shortcut. If that shortcut is off, the tile gets a red ring and a message says which one to turn on.
 
 ## Manage displays and spaces
 

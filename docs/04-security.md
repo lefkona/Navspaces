@@ -22,7 +22,7 @@ An attacker can only reach the app through the ways it connects to the rest of t
 | Network (outgoing or listening) | **No.** No networking code, no network entitlement needed, verified on the binary in CI. |
 | IPC: XPC, Mach services, Apple Events, URL schemes, distributed notifications | **No.** The app registers none and accepts none. |
 | Files read | Own preferences; `com.apple.symbolichotkeys` (read-only). |
-| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, whether it is built in, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
+| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, whether it is built in, last-connected time, the boot its Space ids come from (ids from an earlier boot are dropped, since macOS reuses them) and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
 | Processes launched | **None.** |
 | Scripts | **None** (no AppleScript, no shell, no JavaScript). |
 | Event taps (reading keyboard/mouse) | **None.** The app only *posts* events; it never listens to your typing. With "Option-Control-drag windows to Spaces" on, it samples the pointer position, which mouse buttons are down and which modifier keys are held (public `NSEvent.mouseLocation`, `pressedMouseButtons`, `modifierFlags`) 20 times a second. No key codes, no typed text, no event tap or global monitor, no permission. |
@@ -86,7 +86,8 @@ A control is only worth something if it is checked. This section lists every con
 | C12 | Forbidden APIs never appear in source | CI `source-check.sh` |
 | C13 | No window access, mouse-event posting, cursor warping or global event monitors (`AXUIElement`, `CGEventCreateMouseEvent`, `mouseEventSource`, `CGWarpMouseCursorPosition`, `addGlobalMonitorForEvents`) | CI `source-check.sh`, pen test P13 |
 | C14 | Window list read in one file only; window titles, screen capture and private window-changing calls never appear (`kCGWindowName`, `CGWindowListCreateImage`, ScreenCaptureKit, `CGSAddWindowsToSpaces`, `CGSSetWindow…`) | CI `source-check.sh`, pen test P14 |
-| C15 | Other apps are brought to the front only by `AppActivator`; quitting, force-quitting or hiding apps never appears (`forceTerminate`, `.terminate()`, `.hide()`) | CI `source-check.sh`, pen test P15 |
+| C15 | Other apps are brought to the front only by `AppActivator` (any other `.activate(` call fails the check); quitting, force-quitting or hiding apps never appears (`forceTerminate`, `.terminate()`, `.hide()`) | CI `source-check.sh`, pen test P15 |
+| C16 | Input is posted only by `KeyPoster` in `System.swift` (`CGEvent(keyboardEventSource:`, `.post(tap:`, `CGEventPost` anywhere else fails the check) | CI `source-check.sh` |
 
 ## 4.5 Pen-test plan
 

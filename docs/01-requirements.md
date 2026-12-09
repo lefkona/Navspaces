@@ -44,7 +44,7 @@ The Manage window works differently: it colours each Space on its own terms. A S
 
 ### F9. Option-Control drag a window to a Space (opt-in)
 
-This feature stays off until the user ticks "Option-Control-drag windows to Spaces" in Manage displays and spaces › Advanced. The user first grabs a window, and only then holds Option and Control; the order matters because Control-clicking a title bar counts as a right-click. The user then drags the pointer onto a tile in the menu bar (or on the fallback bar). The tile gets a thick ring, and after 0.4 s the app switches the display under the pointer to its Space in that logical space, so that macOS carries the held window along.
+This feature stays off until the user ticks "Option-Control-drag windows to Spaces" in Manage displays and spaces › Advanced. The user first grabs a window, and only then holds Option and Control; the order matters because Control-clicking a title bar counts as a right-click. The user then drags the pointer onto a tile in the menu bar (or on the fallback bar). The tile gets a thick ring, and after 0.4 s the app switches the display under the pointer to its Space in that logical space, so that macOS carries the held window along. The drag presses only that desktop's Switch to Desktop shortcut, never "Move left/right a space"; when the shortcut is off, the tile gets a red ring and a message says which shortcut to turn on.
 
 Only that one display switches. A logical space that has no Space on that display doesn't arm, and neither do full-screen tiles. The app never reads, moves or clicks windows itself.
 
@@ -120,7 +120,7 @@ The app uses no animations beyond the system's own. It parses the private Space 
 
 ### N6. Simplicity
 
-Navspaces is one small native app of about 6,500 lines of Swift, comments included (the code map is in [02-architecture.md §2.6](02-architecture.md#26-code-map)). It has no Xcode project file, no dependencies and a single build script.
+Navspaces is one small native app of about 7,000 lines of Swift, comments included (the code map is in [02-architecture.md §2.6](02-architecture.md#26-code-map)). It has no Xcode project file, no dependencies and a single build script.
 
 ### N7. Coexist with Mission Control, Stage Manager and the Dock
 

@@ -50,7 +50,7 @@ The last group of choices keeps the code easy to audit. Each one exists to reduc
 | Swift 6 toolchain (Swift 5 language mode), AppKit, Foundation, CoreGraphics, ServiceManagement | All Apple system frameworks. No third-party code, so nothing to vet but our own. |
 | Swift Package Manager, no `.xcodeproj` | A `Package.swift` is 30 readable lines; an Xcode project file is thousands of opaque lines. Builds the same on CI and on any Mac with `swift build`. |
 | One tiny C target for the private, read-only function declarations | Correct C calling convention and CoreFoundation ownership rules (`CF_RETURNS_RETAINED`) instead of Swift `@_silgen_name` hacks. If Apple removes a symbol, the build fails loudly on CI instead of crashing on your Mac. |
-| `scripts/bundle.sh` wraps the binary into `Navspaces.app` | Writes Info.plist, signs with hardened runtime. About 60 lines of readable shell. |
+| `scripts/bundle.sh` wraps the binary into `Navspaces.app` | Writes Info.plist, signs with hardened runtime. About 75 lines of readable shell. |
 
 ## 2.2 Architecture
 
@@ -140,6 +140,7 @@ Names are the app's only real data, so it matters how each one is keyed and what
 | Logical space | Nothing stored: worked out from the Space names on every refresh (same name, ignoring case = same logical space) | As long as the names do |
 | Tile order | `tileOrder`: one entry per logical space, first tile first; its folded name, or for an unnamed one its Space's key (so a desktop number change doesn't move it) | Reboots, reordering Spaces in Mission Control, renaming (the place moves to the new name) |
 | Unplugged display was built-in | `builtIn` in its `displayMemory` record | Reboots |
+| Remembered Space's macOS id | `id` in its `displayMemory` record, saved with `boot` (`kern.boottime`) | Until the Mac restarts: macOS reuses ids, so ids from an earlier boot are dropped and the Space is matched by its uuid key |
 | First Space shown | `firstSpaceBuiltIn` (default on) and `firstSpaceExternal` (default off), set only with `defaults write` | Everything |
 
 When you delete a Space in Mission Control, its old name stays in the preferences, unused, and is ignored. Old entries are capped at 256, so the file can't grow forever. The same goes for the tile order: an entry whose logical space is gone stays (it comes back in place with its display) and is skipped; when the list is full, the oldest unused entries make room.
@@ -162,7 +163,7 @@ This section gathers the technology choices from the sections above into one tab
 
 ## 2.6 Code map
 
-This section lists every file, what it holds and who uses it, so that you can find your way into the code. It is meant as a starting point: each type and function in the code carries a `///` comment with the details. In total the app has about 6,500 lines of Swift including comments (about 2,400 in `NavspacesCore` and about 4,200 in the app), plus about 1,400 lines of tests.
+This section lists every file, what it holds and who uses it, so that you can find your way into the code. It is meant as a starting point: each type and function in the code carries a `///` comment with the details. In total the app has about 7,000 lines of Swift including comments (about 2,650 in `NavspacesCore` and about 4,400 in the app), plus about 1,650 lines of tests.
 
 ### Libraries (frameworks)
 

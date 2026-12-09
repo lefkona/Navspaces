@@ -68,7 +68,7 @@ The testing so far turned up two problems, both in the build pipeline rather tha
 No design removes every risk. These five remain, and each has been accepted for v0.1 for the reason given:
 
 1. **Private API.** A future macOS could change `CGSCopyManagedDisplaySpaces`. The impact is limited: the menu bar item would show only the amber "!", with no crash and no data loss.
-2. **Accessibility is powerful.** This risk is reduced by the small size of the code (about 6,500 lines of Swift including comments), the key allow-list, the absence of any event reading, the hardened runtime and the CI binary checks. Any future change to `KeyPoster` should be reviewed with care.
+2. **Accessibility is powerful.** This risk is reduced by the small size of the code (about 7,000 lines of Swift including comments), the key allow-list, the absence of any event reading, the hardened runtime and the CI binary checks. Any future change to `KeyPoster` should be reviewed with care.
 3. **Not notarised.** Downloads need the quarantine flag removed. Building from source avoids this.
 4. **Ad-hoc signature.** Accessibility must be granted again after each update, unless you sign with your own certificate (06-operations §6.4).
 5. **CI isn't a real macOS 27 desktop.** Switching, highlighting and Stage Manager behaviour can only be verified on a real Mac (§7.2).
