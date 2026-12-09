@@ -84,6 +84,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             .font: NSFont.boldSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize),
         ])
         manage.image = NSImage(systemSymbolName: Self.manageSymbol, accessibilityDescription: nil)
+        // macOS 27 hides menu item images unless the item asks for them. The
+        // property is only in the macOS 27 SDK (Swift 6.4); older SDKs skip it.
+        #if compiler(>=6.4)
+        if #available(macOS 27.0, *) { manage.preferredImageVisibility = .visible }
+        #endif
         menu.addItem(.separator())
         let issues = setupIssues().count
         add(menu, issues == 0 ? "Setup check…" : "Setup check… (\(issues) to fix)", #selector(showSetupCheck))
