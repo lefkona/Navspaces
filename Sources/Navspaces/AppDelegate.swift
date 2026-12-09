@@ -77,8 +77,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Builds the menu each time it opens, so the setup check count is current.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        // First, on its own: the window for renaming and the on/off settings (Advanced).
-        add(menu, "Manage displays and spaces", #selector(showManageWindow))
+        // First, on its own, bold and with an icon: the window for renaming and
+        // the on/off settings (Advanced).
+        let manage = add(menu, "Manage displays and spaces", #selector(showManageWindow))
+        manage.attributedTitle = NSAttributedString(string: manage.title, attributes: [
+            .font: NSFont.boldSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize),
+        ])
+        manage.image = NSImage(systemSymbolName: Self.manageSymbol, accessibilityDescription: nil)
         menu.addItem(.separator())
         let issues = setupIssues().count
         add(menu, issues == 0 ? "Setup check…" : "Setup check… (\(issues) to fix)", #selector(showSetupCheck))
@@ -96,11 +101,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         add(menu, "Quit Navspaces", #selector(quit), key: "q")
     }
 
-    /// Adds an item that calls `action` on this object.
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") {
+    /// The system symbol beside Manage displays and spaces (two displays).
+    /// Drawn by macOS, so the app still bundles no image files.
+    private static let manageSymbol = "display.2"
+
+    /// Adds an item that calls `action` on this object, and returns it.
+    @discardableResult
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         menu.addItem(item)
+        return item
     }
 
     @objc private func refreshNow() { bar.refreshNow() }
