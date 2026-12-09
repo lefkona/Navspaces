@@ -53,6 +53,12 @@ final class SwitchPlannerTests: XCTestCase {
                        .unavailable(.desktopShortcutOnly), "a full-screen Space can only be stepped to")
     }
 
+    func testWithoutStepsAShortcutThatIsOnIsPressed() {
+        let table = hotkeys(["119": entry(enabled: true, key: 19, mods: 262144)])
+        XCTAssertEqual(SwitchPlanner.plan(to: 2, in: snap, hotkeys: table, pointerDisplay: "AAAA-1111", allowSteps: false),
+                       .pressHotkey(id: 119, combo: KeyCombo(keyCode: 19, modifiers: KeyCombo.control), desktop: 2))
+    }
+
     func testFullScreenNeedsPointerDisplay() {
         XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "BBBB-2222"),
                        .unavailable(.notOnPointerDisplay))

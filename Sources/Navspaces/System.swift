@@ -30,19 +30,23 @@ enum HotkeyReader {
     }
 }
 
-/// Maps macOS display identifiers to screens and names.
-/// When the Mac started, which tells one boot from the next: macOS reuses
-/// Space ids after a restart, so saved ids count only within the same boot.
+/// Tells one boot of the Mac from the next: macOS reuses Space ids after a
+/// restart, so saved ids count only within the same boot.
 enum SystemBoot {
-    /// `kern.boottime` in seconds since 1970, read once; nil if it can't be read.
-    static let current: Int? = {
-        var time = timeval()
-        var size = MemoryLayout<timeval>.size
-        guard sysctlbyname("kern.boottime", &time, &size, nil, 0) == 0, time.tv_sec > 0 else { return nil }
-        return Int(time.tv_sec)
+    /// `kern.bootsessionuuid`, which macOS makes anew at every boot (unlike
+    /// `kern.boottime`, it doesn't move when the clock is set); read once, nil
+    /// if it can't be read.
+    static let current: String? = {
+        var size = 0
+        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 1, size <= 64 else { return nil }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0 else { return nil }
+        let text = String(decoding: bytes.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return text.isEmpty ? nil : text
     }()
 }
 
+/// Maps macOS display identifiers to screens and names.
 @MainActor
 enum Screens {
     /// The CoreGraphics display number of a screen.

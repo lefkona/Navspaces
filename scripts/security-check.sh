@@ -27,7 +27,7 @@ check_absent "C1 no URLSession / CFNetwork / Network.framework" '(URLSession|NSU
 # C3: scripts, processes, dynamic code
 check_absent "C3 no process launching" '^(system|popen|posix_spawn|posix_spawnp|execv|execve|execvp|fork|vfork)$|NSTask|\$s10Foundation7Process'
 check_absent "C3 no AppleScript / Apple Events sending" '(NSAppleScript|OSAScript|AESend|AECreateAppleEvent|NSAppleEventDescriptor)'
-check_absent "C3 no dynamic loading" '^(dlopen|dlsym|NSAddImage|NSCreateObjectFileImageFromMemory)$'
+check_absent "C3 no dynamic loading" '^(dlopen|dlsym|NSAddImage|NSCreateObjectFileImageFromMemory|CFBundleCreate|CFBundleLoadExecutable|CFBundleGetFunctionPointerForName|CFBundleGetDataPointerForName)$'
 # C4: input monitoring
 check_absent "C4 no event taps" '^(CGEventTapCreate|CGEventTapCreateForPid|CGEventTapCreateForPSN|IOHIDManagerCreate)$'
 

@@ -4,7 +4,7 @@ import XCTest
 final class DisplayMemoryTests: XCTestCase {
     private func remember(_ snapshot: Snapshot, into memory: inout DisplayMemory, now: Double = 1000) {
         memory.update(with: snapshot, displayName: { "Name " + $0.identifier.prefix(4) },
-                      spaceName: { "Desk \($0.managedID)" }, now: now, boot: 1)
+                      spaceName: { "Desk \($0.managedID)" }, now: now, boot: "B1")
     }
 
     /// B unplugged: macOS moved its Spaces 4 and 5 onto A.
@@ -39,11 +39,11 @@ final class DisplayMemoryTests: XCTestCase {
         XCTAssertNil(memory.ghostOwner(of: afterUnplug.displays[0].spaces[0], in: afterUnplug))
     }
 
-    /// B's Spaces 4 (no uuid) and 5 (uuid U-5), remembered in boot 100.
+    /// B's Spaces 4 (no uuid) and 5 (uuid U-5), remembered in boot "B100".
     private var bootOneMemory: DisplayMemory {
         var memory = DisplayMemory()
         memory.update(with: Fixtures.twoDisplaysSnapshot, displayName: { $0.identifier }, spaceName: { "\($0.managedID)" },
-                      now: 1000, boot: 100)
+                      now: 1000, boot: "B100")
         return memory
     }
 
@@ -59,16 +59,60 @@ final class DisplayMemoryTests: XCTestCase {
     }
 
     func testSpaceIDsFromAnotherBootAreIgnored() {
-        let loaded = DisplayMemory(stored: bootOneMemory.stored, boot: 200)
+        let loaded = DisplayMemory(stored: bootOneMemory.stored, boot: "B200")
         let spaces = afterRestart.displays[0].spaces
         XCTAssertNil(loaded.ghostOwner(of: spaces[3], in: afterRestart), "a reused id doesn't join B")
         XCTAssertEqual(loaded.ghostOwner(of: spaces[4], in: afterRestart)?.identifier, "BBBB-2222", "found by its uuid")
     }
 
     func testSpaceIDsFromTheSameBootAreKept() {
-        let loaded = DisplayMemory(stored: bootOneMemory.stored, boot: 100)
+        let loaded = DisplayMemory(stored: bootOneMemory.stored, boot: "B100")
         XCTAssertEqual(loaded, bootOneMemory)
         XCTAssertEqual(loaded.ghostOwner(of: afterUnplug.displays[0].spaces[3], in: afterUnplug)?.identifier, "BBBB-2222")
+    }
+
+    func testBootChangeRewritesOnce() {
+        var memory = bootOneMemory
+        let update = { (memory: inout DisplayMemory) in
+            memory.update(with: Fixtures.twoDisplaysSnapshot, displayName: { $0.identifier },
+                          spaceName: { "\($0.managedID)" }, now: 1001, boot: "B200")
+        }
+        XCTAssertTrue(update(&memory), "the new boot is saved")
+        XCTAssertFalse(update(&memory), "and not again on the next refresh")
+    }
+
+    func testRecordWithoutBootTrustsNoIDs() {
+        var stored = bootOneMemory.stored
+        for (key, value) in stored {
+            var entry = value as? [String: Any] ?? [:]
+            entry["boot"] = nil
+            stored[key] = entry
+        }
+        XCTAssertTrue(DisplayMemory(stored: stored, boot: "B100").records.values
+            .allSatisfy { $0.spaces.allSatisfy { $0.managedID == nil } })
+    }
+
+    func testStoredKeysDifferingOnlyInCaseKeepTheNewest() {
+        let stored: [String: Any] = [
+            "AAAA-1111": ["name": "old", "lastSeen": 5.0, "spaces": []] as [String: Any],
+            "aaaa-1111": ["name": "new", "lastSeen": 10.0, "spaces": []] as [String: Any],
+        ]
+        let loaded = DisplayMemory(stored: stored)
+        XCTAssertEqual(loaded.records.count, 1)
+        XCTAssertEqual(loaded.record(for: "AAAA-1111")?.name, "new")
+    }
+
+    func testUnpluggedDisplayEditsIgnoreCase() {
+        var memory = DisplayMemory()
+        remember(Fixtures.twoDisplaysSnapshot, into: &memory)
+        remember(afterUnplug, into: &memory, now: 2000)
+        guard let space = memory.record(for: "BBBB-2222")?.spaces.first else { return XCTFail("B remembered") }
+        XCTAssertTrue(memory.removeSpace(space, from: "bbbb-2222", snapshot: afterUnplug))
+        XCTAssertTrue(memory.insertSpace(space, at: 0, into: "bbbb-2222", snapshot: afterUnplug))
+        guard let record = memory.record(for: "bbbb-2222") else { return XCTFail("B remembered") }
+        XCTAssertTrue(memory.forget("bbbb-2222", snapshot: afterUnplug))
+        XCTAssertTrue(memory.restore(record, snapshot: afterUnplug))
+        XCTAssertFalse(memory.restore(record, snapshot: afterUnplug), "already there, whatever the case")
     }
 
     func testUnknownBootTrustsNoIDs() {
@@ -106,10 +150,10 @@ final class DisplayMemoryTests: XCTestCase {
     func testRemembersBuiltIn() {
         var memory = DisplayMemory()
         memory.update(with: Fixtures.twoDisplaysSnapshot, displayName: { $0.identifier }, spaceName: { "\($0.managedID)" },
-                      isBuiltIn: { $0.identifier == "AAAA-1111" }, now: 1000, boot: 1)
+                      isBuiltIn: { $0.identifier == "AAAA-1111" }, now: 1000, boot: "B1")
         XCTAssertEqual(memory.records["AAAA-1111"]?.builtIn, true)
         XCTAssertEqual(memory.records["BBBB-2222"]?.builtIn, false)
-        XCTAssertEqual(DisplayMemory(stored: memory.stored, boot: 1), memory, "builtIn survives a round trip")
+        XCTAssertEqual(DisplayMemory(stored: memory.stored, boot: "B1"), memory, "builtIn survives a round trip")
     }
 
     func testBuiltInChangeIsSaved() {
@@ -153,13 +197,13 @@ final class DisplayMemoryTests: XCTestCase {
         var memory = DisplayMemory()
         remember(Fixtures.twoDisplaysSnapshot, into: &memory, now: 1000)
         XCTAssertFalse(memory.update(with: Fixtures.twoDisplaysSnapshot, displayName: { "Name " + $0.identifier.prefix(4) },
-                                     spaceName: { "Desk \($0.managedID)" }, now: 1500, boot: 1))
+                                     spaceName: { "Desk \($0.managedID)" }, now: 1500, boot: "B1"))
     }
 
     func testRoundTripAndBadInput() {
         var memory = DisplayMemory()
         remember(Fixtures.twoDisplaysSnapshot, into: &memory)
-        XCTAssertEqual(DisplayMemory(stored: memory.stored, boot: 1), memory)
+        XCTAssertEqual(DisplayMemory(stored: memory.stored, boot: "B1"), memory)
 
         XCTAssertTrue(DisplayMemory(stored: "garbage").records.isEmpty)
         let bad: [String: Any] = [

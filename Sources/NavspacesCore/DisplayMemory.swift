@@ -44,12 +44,12 @@ public struct DisplayMemory: Equatable, Sendable {
         public var lastSeen: Double
         /// The Mac's built-in display (decides whether its first Space is shown).
         public var builtIn: Bool
-        /// The boot (`kern.boottime`, seconds since 1970) its Spaces' ids were
-        /// seen in; nil when unknown, and then no id is trusted.
-        public var boot: Int?
+        /// The boot (`kern.bootsessionuuid`) its Spaces' ids were seen in; nil
+        /// when unknown, and then no id is trusted.
+        public var boot: String?
 
         public init(identifier: String, name: String, spaces: [RememberedSpace], lastSeen: Double, builtIn: Bool = false,
-                    boot: Int? = nil) {
+                    boot: String? = nil) {
             self.identifier = identifier
             self.name = name
             self.spaces = spaces
@@ -98,9 +98,10 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Builds from the untrusted stored form (`stored`); anything malformed is
     /// skipped. Space ids saved in another boot than `boot` (the Mac's current
     /// one) are dropped: macOS reuses them after a restart.
-    public init(stored raw: Any?, boot: Int? = nil) {
+    public init(stored raw: Any?, boot: String? = nil) {
         guard let dict = raw as? [String: Any] else { return }
         // The most recently seen displays first, so the cap keeps those (as `update` does).
+        // Only the first `maxStoredEntries` are looked at; more come only from a damaged file.
         let candidates = dict.prefix(Self.maxStoredEntries).compactMap { id, value -> (String, [String: Any], Double)? in
             guard let entry = value as? [String: Any],
                   let lastSeen = (entry["lastSeen"] as? NSNumber)?.doubleValue, lastSeen.isFinite else { return nil }
@@ -111,7 +112,7 @@ public struct DisplayMemory: Equatable, Sendable {
             guard !id.isEmpty, id.count <= Self.maxText, id != Display.combinedIdentifier, key(for: id) == nil,
                   let name = entry["name"] as? String, name.count <= Self.maxText,
                   let list = entry["spaces"] as? [Any] else { continue }
-            let storedBoot = (entry["boot"] as? NSNumber)?.intValue
+            let storedBoot = (entry["boot"] as? String).flatMap { $0.count <= Self.maxText ? $0 : nil }
             let sameBoot = boot != nil && storedBoot == boot
             let spaces = list.prefix(Self.maxSpaces).compactMap { item -> RememberedSpace? in
                 guard let s = item as? [String: Any],
@@ -139,7 +140,7 @@ public struct DisplayMemory: Equatable, Sendable {
                     return item
                 },
             ]
-            if let boot = record.boot { entry["boot"] = NSNumber(value: boot) }
+            if let boot = record.boot { entry["boot"] = boot }
             return entry
         }
     }
@@ -163,7 +164,7 @@ public struct DisplayMemory: Equatable, Sendable {
     @discardableResult
     public mutating func update(with snapshot: Snapshot, displayName: (Display) -> String,
                                 spaceName: (Space) -> String, isBuiltIn: (Display) -> Bool = { _ in false },
-                                now: Double, boot: Int? = nil) -> Bool {
+                                now: Double, boot: String? = nil) -> Bool {
         guard !snapshot.isEmpty, !snapshot.displays.contains(where: \.spansAllDisplays) else { return false }
         let ghosts = disconnected(in: snapshot)
         var changed = false

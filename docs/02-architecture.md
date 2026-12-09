@@ -140,7 +140,7 @@ Names are the app's only real data, so it matters how each one is keyed and what
 | Logical space | Nothing stored: worked out from the Space names on every refresh (same name, ignoring case = same logical space) | As long as the names do |
 | Tile order | `tileOrder`: one entry per logical space, first tile first; its folded name, or for an unnamed one its Space's key (so a desktop number change doesn't move it) | Reboots, reordering Spaces in Mission Control, renaming (the place moves to the new name) |
 | Unplugged display was built-in | `builtIn` in its `displayMemory` record | Reboots |
-| Remembered Space's macOS id | `id` in its `displayMemory` record, saved with `boot` (`kern.boottime`) | Until the Mac restarts: macOS reuses ids, so ids from an earlier boot are dropped and the Space is matched by its uuid key |
+| Remembered Space's macOS id | `id` in its `displayMemory` record, saved with `boot` (`kern.bootsessionuuid`, new at every boot) | Until the Mac restarts: macOS reuses ids, so ids from an earlier boot are dropped and the Space is matched by its uuid key |
 | First Space shown | `firstSpaceBuiltIn` (default on) and `firstSpaceExternal` (default off), set only with `defaults write` | Everything |
 
 When you delete a Space in Mission Control, its old name stays in the preferences, unused, and is ignored. Old entries are capped at 256, so the file can't grow forever. The same goes for the tile order: an entry whose logical space is gone stays (it comes back in place with its display) and is skipped; when the list is full, the oldest unused entries make room.

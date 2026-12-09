@@ -229,6 +229,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default:
             break
         }
-        bar.redraw()
+        // Read again, so the amber "!" reflects what the user may have just fixed.
+        bar.refreshNow()
     }
 }

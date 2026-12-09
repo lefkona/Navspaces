@@ -24,7 +24,7 @@ final class SnapshotParserTests: XCTestCase {
         XCTAssertEqual(snapshot.displays.map(\.identifier), ["AAAA-1111"])
     }
 
-        func testFullScreenSpace() {
+    func testFullScreenSpace() {
         let fs = Fixtures.twoDisplaysSnapshot.displays[0].spaces[3]
         XCTAssertEqual(fs.kind, .fullscreen)
         XCTAssertEqual(fs.appName, "Safari")

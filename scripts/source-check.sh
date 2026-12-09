@@ -2,7 +2,7 @@
 # Source-level guard rails (run before building). Fails on APIs this app must never use.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-pattern='URLSession|NSURLConnection|import Network|NWConnection|NSAppleScript|OSAScript|Process\(|NSTask|dlopen|dlsym|CGEventTapCreate|NSUserAppleScriptTask|FileManager\.default\.removeItem|\.removeItem\(|CGSManagedDisplaySetCurrentSpace|CGSMoveWindowsToManagedSpace|AXUIElement|CGEventCreateMouseEvent|mouseEventSource|CGWarpMouseCursorPosition|addGlobalMonitorForEvents|kCGWindowName|CGWindowListCreateImage|SCScreenshotManager|SCStream|CGSAddWindowsToSpaces|CGSRemoveWindowsFromSpaces|CGSSetWindow|forceTerminate|\.terminate\(\)|\.hide\(\)|disable-library-validation|allow-dyld-environment-variables|NSBundle|Bundle\((path|url):|\.load\(\)|loadAndReturnError'
+pattern='URLSession|NSURLConnection|import Network|NWConnection|NSAppleScript|OSAScript|Process\(|NSTask|dlopen|dlsym|CGEventTapCreate|NSUserAppleScriptTask|FileManager\.default\.removeItem|\.removeItem\(|CGSManagedDisplaySetCurrentSpace|CGSMoveWindowsToManagedSpace|AXUIElement|CGEventCreateMouseEvent|mouseEventSource|CGWarpMouseCursorPosition|addGlobalMonitorForEvents|kCGWindowName|CGWindowListCreateImage|SCScreenshotManager|SCStream|CGSAddWindowsToSpaces|CGSRemoveWindowsFromSpaces|CGSSetWindow|forceTerminate|\.terminate\(\)|\.hide\(\)|disable-library-validation|allow-dyld-environment-variables|NSBundle|Bundle\((path|url|identifier|for):|\.load\(\)|loadAndReturnError|principalClass|classNamed\(|CFBundle(Create|LoadExecutable|GetFunctionPointer|GetDataPointer)'
 if grep -rnE "$pattern" Sources; then
   echo "FAIL  forbidden API found in Sources (see above)"
   exit 1
@@ -21,7 +21,8 @@ echo "PASS  window list read only in SpaceAppsReader.swift"
 # Bringing another app to the front (apps column click) is allowed in one place only.
 # Any other .activate( call counts, except the app activating itself and layout constraints.
 activations="$( { grep -rlE 'yieldActivation|activate\(from:' Sources || true
-  grep -rnE '\.activate\(' Sources | grep -vE 'NSApp\.activate\(\)|NSLayoutConstraint\.activate\(' | cut -d: -f1 || true
+  grep -rnE '\.activate\(' Sources | sed -E 's/NSApp\.activate\(\)//g; s/NSLayoutConstraint\.activate\(//g' \
+    | grep -E '\.activate\(' | cut -d: -f1 || true
 } | sort -u | grep -vE '^Sources/Navspaces/System\.swift$' || true)"
 if [[ -n "$activations" ]]; then
   echo "FAIL  other apps activated outside AppActivator (System.swift): $activations"
