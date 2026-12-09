@@ -77,11 +77,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     /// Builds the menu each time it opens, so the setup check count is current.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
-        // First, on its own, bold and with an icon: the window for renaming and
-        // the on/off settings (Advanced).
+        // First, on its own, bold, in the accent colour and with an icon: the
+        // window for renaming and the on/off settings (Advanced).
         let manage = add(menu, "Manage displays and spaces", #selector(showManageWindow))
         manage.attributedTitle = NSAttributedString(string: manage.title, attributes: [
             .font: NSFont.boldSystemFont(ofSize: NSFont.menuFont(ofSize: 0).pointSize),
+            .foregroundColor: NSColor.controlAccentColor,
         ])
         manage.image = NSImage(systemSymbolName: Self.manageSymbol, accessibilityDescription: nil)
         // macOS 27 hides menu item images unless the item asks for them. The
