@@ -15,6 +15,9 @@ public enum SwitchProblem: Equatable, Sendable {
     case stepShortcutOff
     /// Too many steps away to step safely.
     case tooFar
+    /// Option-Control drag presses only Switch to Desktop shortcuts, and this
+    /// Space (a full-screen one) can only be stepped to.
+    case desktopShortcutOnly
 }
 
 /// What to press to reach a Space.
@@ -36,9 +39,12 @@ public enum SwitchPlanner {
     public static let maxSteps = 32
 
     /// Decides how to reach `spaceID`.
-    /// - Parameter pointerDisplay: identifier of the display under the mouse pointer.
+    /// - Parameters:
+    ///   - pointerDisplay: identifier of the display under the mouse pointer.
+    ///   - allowSteps: false for Option-Control drag, which may press only a
+    ///     Switch to Desktop shortcut (never "Move left/right a space").
     public static func plan(to spaceID: UInt64, in snapshot: Snapshot,
-                            hotkeys: HotkeyTable, pointerDisplay: String?) -> SwitchPlan {
+                            hotkeys: HotkeyTable, pointerDisplay: String?, allowSteps: Bool = true) -> SwitchPlan {
         guard let found = snapshot.locate(spaceID: spaceID) else {
             return .unavailable(.unknownSpace)
         }
@@ -58,6 +64,8 @@ public enum SwitchPlanner {
                 hotkeyProblem = .noShortcut(desktop: number)
             }
         }
+
+        guard allowSteps else { return .unavailable(hotkeyProblem ?? .desktopShortcutOnly) }
 
         // Step fallback: only on the display under the pointer (where macOS applies it).
         let stepPlan = planSteps(to: space, on: display, hotkeys: hotkeys, pointerDisplay: pointerDisplay)
@@ -148,6 +156,8 @@ public enum SwitchPlanner {
             return "Turn on \"Move left a space\" and \"Move right a space\" in \(shortcutSettings)."
         case .tooFar:
             return "That Space is too far away to step to. Use Mission Control."
+        case .desktopShortcutOnly:
+            return "Option-Control drag takes windows only to desktops, using their Switch to Desktop shortcuts."
         }
     }
 

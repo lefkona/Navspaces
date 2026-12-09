@@ -551,10 +551,13 @@ final class BarController {
         return snapshot.displays.first { Screens.matches(pointer, $0) }
     }
 
-    /// Switches to a Space; if that fails, marks the tile and says why under the tiles.
+    /// Switches to a Space; if that fails, marks the tile and says why under the
+    /// tiles. `allowSteps` false (Option-Control drag) presses only a Switch to
+    /// Desktop shortcut.
     @discardableResult
-    private func switchSpace(_ spaceID: UInt64, flashing target: TileTarget) async -> SpaceSwitcher.Outcome {
-        let outcome = await switcher.switchTo(spaceID: spaceID)
+    private func switchSpace(_ spaceID: UInt64, flashing target: TileTarget,
+                             allowSteps: Bool = true) async -> SpaceSwitcher.Outcome {
+        let outcome = await switcher.switchTo(spaceID: spaceID, allowSteps: allowSteps)
         if case .failed(let message) = outcome { flashFailure(target, message: message) }
         return outcome
     }
@@ -632,7 +635,11 @@ final class BarController {
         let before = arming.armed
         let fire = arming.update(holding: holding, target: target, now: ProcessInfo.processInfo.systemUptime)
         if before != arming.armed { redraw() }
-        if let fire, let spaceID = dragSpace(for: fire) { click(spaceID, flashing: fire) }
+        // A drag presses only a Switch to Desktop shortcut (never steps); macOS carries the held window.
+        if let fire, let spaceID = dragSpace(for: fire) {
+            hideApps()
+            Task { @MainActor in await switchSpace(spaceID, flashing: fire, allowSteps: false) }
+        }
     }
 
     /// The Space a drag onto this tile switches to: a single tile's own Space,
@@ -754,11 +761,8 @@ final class BarController {
 enum NamePrompt {
     /// `note`, when given, comes first in the dialog's text (e.g. that every display's Space is renamed).
     static func ask(title: String, current: String, defaultName: String, note: String? = nil) -> String? {
-        let previous = NSWorkspace.shared.frontmostApplication
-        defer {
-            // Give keyboard focus back to the app you were using.
-            if let previous, previous != NSRunningApplication.current { previous.activate() }
-        }
+        // Renaming happens only in the Manage window, so focus stays with
+        // Navspaces afterwards: only AppActivator may bring another app forward.
         NSApp.activate()
         let alert = NSAlert()
         alert.messageText = title

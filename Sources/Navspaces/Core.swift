@@ -179,15 +179,16 @@ final class SpaceSwitcher {
         self.monitor = monitor
     }
 
-    /// Switches to one Space. Ignored (`ignoredBusy`) while another switch is running.
-    func switchTo(spaceID: UInt64) async -> Outcome {
+    /// Switches to one Space. Ignored (`ignoredBusy`) while another switch is
+    /// running. `allowSteps` false (Option-Control drag) never steps.
+    func switchTo(spaceID: UInt64, allowSteps: Bool = true) async -> Outcome {
         guard !busy else { return .ignoredBusy }
         busy = true
         defer {
             busy = false
             monitor.refresh()
         }
-        return await perform(spaceID)
+        return await perform(spaceID, allowSteps: allowSteps)
     }
 
     /// Switches several displays (a logical space) one after another, each
@@ -226,11 +227,12 @@ final class SpaceSwitcher {
         }
     }
 
-    /// Plans, presses and confirms one switch.
-    private func perform(_ spaceID: UInt64) async -> Outcome {
+    /// Plans, presses and confirms one switch; `allowSteps` false never steps
+    /// (Option-Control drag presses only Switch to Desktop shortcuts).
+    private func perform(_ spaceID: UInt64, allowSteps: Bool = true) async -> Outcome {
         let snapshot = monitor.peek()
         let plan = SwitchPlanner.plan(to: spaceID, in: snapshot, hotkeys: HotkeyReader.read(),
-                                      pointerDisplay: Screens.pointerIdentifier())
+                                      pointerDisplay: Screens.pointerIdentifier(), allowSteps: allowSteps)
         switch plan {
         case .alreadyThere:
             return .alreadyThere

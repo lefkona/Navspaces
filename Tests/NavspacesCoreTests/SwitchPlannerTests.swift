@@ -44,6 +44,15 @@ final class SwitchPlannerTests: XCTestCase {
                        .step(id: 79, combo: KeyCombo(keyCode: 123, modifiers: KeyCombo.control | KeyCombo.function), count: 2))
     }
 
+    func testWithoutStepsShortcutOffIsReportedEvenOnPointerDisplay() {
+        // Option-Control drag presses only Switch to Desktop shortcuts, never steps.
+        let table = hotkeys(["118": entry(enabled: false, key: 18, mods: 262144)])
+        XCTAssertEqual(SwitchPlanner.plan(to: 1, in: snap, hotkeys: table, pointerDisplay: "AAAA-1111", allowSteps: false),
+                       .unavailable(.shortcutOff(desktop: 1)))
+        XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "AAAA-1111", allowSteps: false),
+                       .unavailable(.desktopShortcutOnly), "a full-screen Space can only be stepped to")
+    }
+
     func testFullScreenNeedsPointerDisplay() {
         XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "BBBB-2222"),
                        .unavailable(.notOnPointerDisplay))
