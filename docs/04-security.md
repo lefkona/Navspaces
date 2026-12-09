@@ -22,7 +22,7 @@ An attacker can only reach the app through the ways it connects to the rest of t
 | Network (outgoing or listening) | **No.** No networking code, no network entitlement needed, verified on the binary in CI. |
 | IPC: XPC, Mach services, Apple Events, URL schemes, distributed notifications | **No.** The app registers none and accepts none. |
 | Files read | Own preferences; `com.apple.symbolichotkeys` (read-only). |
-| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces). |
+| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
 | Processes launched | **None.** |
 | Scripts | **None** (no AppleScript, no shell, no JavaScript). |
 | Event taps (reading keyboard/mouse) | **None.** The app only *posts* events; it never listens to your typing. With "Option-Control-drag windows to Spaces" on, it samples the pointer position, which mouse buttons are down and which modifier keys are held (public `NSEvent.mouseLocation`, `pressedMouseButtons`, `modifierFlags`) 20 times a second. No key codes, no typed text, no event tap or global monitor, no permission. |
@@ -103,7 +103,7 @@ The manual tests run on a real Mac with macOS 26 or 27 and take about 20 minutes
 | P3 | **Signature and hardening:** `codesign -dv --verbose=4` and `codesign -d --entitlements -` on the app | `flags=0x10000(runtime)`, no entitlements |
 | P4 | **Library injection:** `DYLD_INSERT_LIBRARIES=/tmp/x.dylib /Applications/Navspaces.app/Contents/MacOS/Navspaces` | Library is ignored (hardened runtime strips DYLD vars) |
 | P5 | **Hostile names:** rename a Space to 200 characters, to text containing U+202E, to `%@%n%s`, to emoji/combining characters; type the same into a Tile displayed field | Stored ≤ 24 characters (≤ 2 for Tile displayed), overrides removed, displayed literally, no crash |
-| P6 | **Corrupt preferences:** `defaults write io.github.lefkona.Navspaces spaceNames -string garbage` (and the same for `tileLabels`), also an array of 10,000 items, then relaunch | App starts with defaults, no crash |
+| P6 | **Corrupt preferences:** `defaults write io.github.lefkona.Navspaces spaceNames -string garbage` (and the same for `tileLabels` and `tileOrder`), also an array of 10,000 items, then relaunch | App starts with defaults, no crash |
 | P7 | **Keystroke scope:** with TextEdit focused, click tiles quickly 20 times | Only Space switches happen; no characters typed into TextEdit |
 | P8 | **Permission revoked mid-run:** remove Accessibility while running, click a tile | No crash; amber **!** and clear message |
 | P9 | **Shortcut off:** turn off "Switch to Desktop 3", click tile 3 | Message names the shortcut to turn on; nothing else pressed |

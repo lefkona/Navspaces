@@ -14,7 +14,7 @@ Menu bar, two displays, three logical spaces (Home, Music, Tech) and a full-scre
     └ logical ┘  └ FS ┘
 ```
 
-The item holds one small square tile for each logical space, which is a set of Spaces with the same name on different displays. Each tile is 20 pt, inside the 22 pt that macOS gives menu bar items (the menu bars themselves are about 30 pt, or 33 pt beside the notch). The tiles sit 3 pt apart and are numbered 1, 2, 3 … in the order the names first appear, starting with the main display and following Mission Control's order. A logical space with a Tile displayed value shows those 1–2 characters instead of its number, drawn smaller if they are too wide for the square.
+The item holds one small square tile for each logical space, which is a set of Spaces with the same name on different displays. Each tile is 20 pt, inside the 22 pt that macOS gives menu bar items (the menu bars themselves are about 30 pt, or 33 pt beside the notch). The tiles sit 3 pt apart and are numbered 1, 2, 3 … in tile order. At first that is the order the names first appear, starting with the main display and following Mission Control's order; after that it is the app's own order (`tileOrder` in its preferences), which the user changes in the Manage window and which Mission Control doesn't change. A new logical space goes at the end. A logical space with a Tile displayed value shows those 1–2 characters instead of its number, drawn smaller if they are too wide for the square.
 
 The tiles for full-screen app Spaces come next, 9 pt further along. They have a dashed outline and the letters "FS", and each one switches only its own display.
 
@@ -70,17 +70,17 @@ When "Option-Control-drag windows to Spaces" is on, the user can grab a window, 
 
 ### Manage displays and spaces
 
-Choosing Manage displays and spaces in the menu opens a normal window, which can be closed, minimised and resized. Navspaces shows in the Dock while the window is open, and the window shows on every desktop.
+Choosing Manage displays and spaces in the menu opens a normal window, which can be closed, minimised and resized. Navspaces shows in the Dock while the window is open, and the window shows on every desktop. Like the manual window, it opens on the display under the pointer (the menu bar just clicked): where it was last if that was on this display, otherwise centred on it at its last size, shrunk to fit. Opening it again while it is open on another display brings it over; it doesn't follow you on its own.
 
 The connected displays form a grid. Each logical space has a heading of three rows, titled on the left. The first row is Tile number ("1"). The second is Tile name ("Home"), coloured like the menu bar tile. The third is Tile displayed, a field for up to 2 characters that the menu bar tile shows instead of the number; when it is empty, the number shows greyed. Enter, Tab, a click elsewhere or leaving the window saves the field, and Tab moves on to the next column. Below the headings there is one row per display, in macOS's display order. Each row holds that display's Space in each column, or a dashed "Not assigned – <display>" cell, and then the display's full-screen Spaces.
 
 A click on a heading switches every display, and a click on a Space switches only its display. Hovering shows the apps. After a switch, the window stays in front and keeps the focus.
 
-Double-clicking or right-clicking a heading renames every Space in the column. Doing the same on a Space renames just that Space, which then moves to the column with that name, and doing it on a display name renames the display. Dragging a Space onto "Not assigned" in its own row (the cell lights up) gives it that column's name.
+Double-clicking or right-clicking a heading renames every Space in the column. Doing the same on a Space renames just that Space, which then moves to the column with that name, and doing it on a display name renames the display. Dragging a Space onto "Not assigned" in its own row (the cell lights up) gives it that column's name. Dragging a heading's name tile onto another heading's (which gets a thick ring) swaps the two logical spaces, with all their Spaces, in the grid and in the menu bar; only the app's order changes. A quick click on a heading still switches.
 
-The disconnected displays follow the grid, with a dashed border, "last connected" in the name's tooltip, and a Forget button. One of their Spaces can be dragged onto the row of the display it is on now, which moves it into that display's group; this changes only the grouping.
+The disconnected displays follow the grid, with a dashed border, "last connected" in the name's tooltip, and a Forget button. Their Spaces line up under the columns of their logical spaces, with an empty dashed cell where the display has none; Spaces in no column (not found, or full-screen) follow after the columns. One of their Spaces can be dragged onto the row of the display it is on now, which moves it into that display's group; this changes only the grouping.
 
-Command-Z undoes renames, Tile displayed changes, drags and Forget, and Shift-Command-Z redoes them, until the window closes.
+Command-Z undoes renames, Tile displayed changes, drags, swaps and Forget, and Shift-Command-Z redoes them, until the window closes.
 
 At the bottom, the Advanced section has tick boxes for "Floating bar when the menu bar item is hidden" ✓ (on by default), "Show apps on hover" ✓ (on by default), "Option-Control-drag windows to Spaces" (off by default) and "Launch at login". Each one takes effect at once, and Launch at login shows what macOS really did. The whole window updates live.
 

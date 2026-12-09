@@ -46,7 +46,7 @@ Logical spaces are the idea that the rest of Navspaces is built on, so this sect
 
 **Same name, same logical space.** If one display has a Space named Home and another display also has a Space named Home, the two form one logical space called Home. Upper and lower case don't matter.
 
-**Numbering.** Logical spaces are numbered 1, 2, 3… in the order their names first appear. The main display's Spaces come first, from left to right as in Mission Control, followed by names that only other displays have.
+**Numbering.** Logical spaces are numbered 1, 2, 3… in tile order. At first that is the order their names first appear: the main display's Spaces come first, from left to right as in Mission Control, followed by names that only other displays have. After that the order is the app's own: you change it in Manage displays and spaces, a new logical space goes at the end, and reordering Spaces in Mission Control doesn't move the tiles.
 
 **Displays without that Space.** A display that has no Space in a logical space is simply not switched. Manage displays and spaces shows that gap as "Not assigned".
 
@@ -144,7 +144,7 @@ Navspaces never moves windows itself: you hold the window, and Navspaces only pr
 
 Manage displays and spaces is the one window where you name, arrange and configure everything. This section walks through what it shows and what you can do in it.
 
-You open it from the menu › Manage displays and spaces. It is a normal window that you can close, minimise and resize, and it opens in front of all other windows, ready to use. Like the manual window, it shows on every desktop, so it stays with you when you switch Space.
+You open it from the menu › Manage displays and spaces. It is a normal window that you can close, minimise and resize, and it opens in front of all other windows, ready to use, on the display you're working on (the one whose menu bar or floating bar you clicked), whichever display it was last closed on. Like the manual window, it shows on every desktop, so it stays with you when you switch Space.
 
 **The grid** shows the connected displays, with one column per logical space and one row per display, in macOS's display order. Each column's heading has three rows: Tile number, Tile name and Tile displayed. Each cell holds that display's Space, or "Not assigned" with the display's name when it has none. A Space is strong orange when it's the one on screen (in the disconnected displays' bars too) and pale when another Space of its logical space is; the headings follow the display you're working on.
 
@@ -156,11 +156,13 @@ You open it from the menu › Manage displays and spaces. It is a normal window 
 
 **Drag a Space onto "Not assigned"** in its own row, and it gets that column's name and moves into that column.
 
-**Disconnected displays** follow the grid, each as a bar with a dashed border. Drag one of their Spaces onto the row of the display macOS moved it to (that row lights up), and it then belongs to that display. Windows and Spaces don't move, because macOS doesn't let apps move a Space to another display.
+**Drag a tile name onto another** to swap the two columns, with all their Spaces; the menu bar tiles follow. Only the app's order changes: Mission Control keeps its own order and desktop numbers.
+
+**Disconnected displays** follow the grid, each as a bar with a dashed border. Their Spaces line up under the columns of their logical spaces, with an empty cell where a display has none. Drag one of their Spaces onto the row of the display macOS moved it to (that row lights up), and it then belongs to that display. Windows and Spaces don't move, because macOS doesn't let apps move a Space to another display.
 
 **Forget** drops an unplugged display you won't use again. Its Spaces join the displays they're on.
 
-**Undo and redo** work while the window is open: Command-Z undoes a rename, a Tile displayed change, a drag or a Forget, and Shift-Command-Z redoes it.
+**Undo and redo** work while the window is open: Command-Z undoes a rename, a Tile displayed change, a drag, a swap or a Forget, and Shift-Command-Z redoes it.
 
 **Advanced,** at the bottom, has tick boxes for Floating bar when the menu bar item is hidden, Show apps on hover, Option-Control-drag windows to Spaces and Launch at login. A change takes effect at once.
 
@@ -178,7 +180,7 @@ A Mac without a built-in display, or with its lid closed, has only external disp
 
 ## Help
 
-The Help submenu has two items. **Help › Current release** shows the version you're running and what's in it, and **Help › User manual** opens this manual.
+The Help submenu has two items. **Help › Current release** shows the version you're running and what's in it, and **Help › User manual** opens this manual, on the display you're working on.
 
 ## Keyboard and mouse shortcuts
 
@@ -189,6 +191,7 @@ This section gathers every shortcut from the sections above in one list, for qui
 - **Right-click or Control-click the tiles:** the menu.
 - **Command-drag the tiles:** move them along the menu bar.
 - **Double-click a heading, Space or display name in Manage displays and spaces:** rename it.
+- **Drag a tile name onto another in Manage displays and spaces:** swap the two logical spaces.
 - **Grab a window, then hold Option and Control and drag it onto a tile:** move it to that Space (when turned on).
 - **Command-Z / Shift-Command-Z:** undo / redo in Manage displays and spaces.
 - **Command-W / Command-M:** close / minimise the Manage and manual windows.

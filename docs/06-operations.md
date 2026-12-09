@@ -174,6 +174,7 @@ pkill -x Navspaces
 defaults export io.github.lefkona.Navspaces /tmp/navspaces-backup.plist
 defaults write io.github.lefkona.Navspaces spaceNames -string garbage
 defaults write io.github.lefkona.Navspaces tileLabels -string garbage
+defaults write io.github.lefkona.Navspaces tileOrder -string garbage
 defaults write io.github.lefkona.Navspaces displayMemory -string nope
 open "$APP"; sleep 3; pgrep -x Navspaces && echo "still running: PASS"
 pkill -x Navspaces; defaults import io.github.lefkona.Navspaces /tmp/navspaces-backup.plist; open "$APP"

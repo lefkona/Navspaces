@@ -65,6 +65,7 @@ This section shows how the chosen pieces fit together inside the one process tha
 │     │                                                      LogicalSpaces    names → logical spaces  │
 │     ├─ SpaceMonitor ── on change ─▶ BarController          Names            names, tile labels      │
 │     │    • NSWorkspace activeSpaceDidChange, wake          DisplayMemory    unplugged displays      │
+│     │                                                      TileOrder        tile order              │
 │     │    • screen parameters change                        Hotkeys          parse symbolichotkeys   │
 │     │    • 60 s timer (safety net)                         SwitchPlanner    Space → keys to press   │
 │     │    └─ SpaceReader ──▶ CGSPrivate (C) ──▶ CGSCopyManagedDisplaySpaces (read-only)              │
@@ -137,10 +138,11 @@ Names are the app's only real data, so it matters how each one is keyed and what
 | Space | The Space's `uuid` from the Space list | Reboots, reordering Spaces |
 | Space whose `uuid` is empty (macOS leaves it empty for the first desktop of a display) | display UUID + position, e.g. `…#1` | Reboots. Moves with position if you reorder |
 | Logical space | Nothing stored: worked out from the Space names on every refresh (same name, ignoring case = same logical space) | As long as the names do |
+| Tile order | `tileOrder`: one entry per logical space, first tile first; its folded name, or for an unnamed one its Space's key (so a desktop number change doesn't move it) | Reboots, reordering Spaces in Mission Control, renaming (the place moves to the new name) |
 | Unplugged display was built-in | `builtIn` in its `displayMemory` record | Reboots |
 | First Space shown | `firstSpaceBuiltIn` (default on) and `firstSpaceExternal` (default off), set only with `defaults write` | Everything |
 
-When you delete a Space in Mission Control, its old name stays in the preferences, unused, and is ignored. Old entries are capped at 256, so the file can't grow forever.
+When you delete a Space in Mission Control, its old name stays in the preferences, unused, and is ignored. Old entries are capped at 256, so the file can't grow forever. The same goes for the tile order: an entry whose logical space is gone stays (it comes back in place with its display) and is skipped; when the list is full, the oldest unused entries make room.
 
 ## 2.5 Tech stack summary
 
@@ -187,11 +189,13 @@ This target holds the logic that decides what the app shows and does. None of it
 | `Hotkeys.swift` | `KeyCombo`, `HotkeyID` (the only shortcuts the app may press), `HotkeyTable`, `HotkeyParser` (reads `com.apple.symbolichotkeys`) |
 | `SwitchPlanner.swift` | How to reach a Space (`SwitchPlan`), why it can't (`SwitchProblem`), the order displays switch in, and every user-facing switch message |
 | `Names.swift` | `NameSanitizer` (cleans typed names), `TileLabel`, `NameChange` (undoable), `Names` (stored names, validated) |
-| `LogicalSpaces.swift` | `TileTarget`; groups Spaces by name into logical spaces (`Column`, `Cell`), highlight and switch rules |
+| `LogicalSpaces.swift` | `TileTarget`; groups Spaces by name into logical spaces (`Column`, `Cell`), sorts them by the tile order, highlight and switch rules |
+| `TileOrder.swift` | `TileOrder`: the user's order of the logical spaces (validated, capped), new ones at the end, renamed ones keep their place, swaps |
 | `DisplayMemory.swift` | Remembers which Spaces belong to which display, so an unplugged display's Spaces stay grouped |
 | `DisplayOverview.swift` | What the Manage window lists: connected and disconnected displays with their Spaces |
 | `FirstSpaceRule.swift` | Whether a display's first Space is shown (`firstSpaceBuiltIn`, `firstSpaceExternal`) |
 | `MenuBarGeometry.swift` | Tile positions in the menu bar item, which tile a click hits, where the apps column goes, Option-click rule |
+| `WindowPlacement.swift` | Where the Manage and manual windows open: on the display under the pointer, keeping their last frame when it is already there |
 | `DragArming.swift` | When an Option-Control drag over a tile switches (0.4 s rest, once per visit) |
 | `SpaceApps.swift` | Picks normal app windows out of the window list; which apps are on a Space |
 | `UserManual.swift` | The manual's text (same as `docs/08-user-manual.md`), its Markdown-subset parser, and the release notes |
@@ -211,10 +215,10 @@ This target connects the logic above to macOS: it draws the tiles and windows, l
 | `BarController.swift` | Keeps the tiles in sync, the floating bar, the apps column, switching, Option-Control drag, renaming; `NamePrompt`, `MessagePanel` |
 | `MenuBarItem.swift` | `SpaceTilesView` (the row of tiles), `TileArt` (draws a tile and the "!"), `MenuBarItem` (the status item), `FallbackBar` |
 | `BarViews.swift` | `TileModel`, `Palette`, `Metrics`, `FloatingPanel`, `PanelBoxView`, the Manage window's tiles, and the apps column (`AppsPanel` and its rows) |
-| `ManageWindow.swift` | The Manage displays and spaces window: grid, renames, drags, undo, Advanced settings |
+| `ManageWindow.swift` | The Manage displays and spaces window: grid, renames, drags, swapping columns, undo, Advanced settings |
 | `HelpWindow.swift` | The user manual window: renders `UserManual` blocks, pictures included |
 | `FigureArt.swift` | Draws a `ManualFigure` with AppKit, in light and dark mode |
-| `AppWindow.swift` | Base of the two normal windows: standard shortcuts, Dock icon while open, on every desktop |
+| `AppWindow.swift` | Base of the two normal windows: standard shortcuts, Dock icon while open, on every desktop, opened on the display under the pointer |
 
 ### `Sources/CGSPrivate`
 

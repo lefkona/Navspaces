@@ -127,6 +127,18 @@ final class BarController {
         return removed ? index : nil
     }
 
+    /// Swaps two logical spaces' tiles (by `LogicalSpaces.Column.orderKey`) and
+    /// redraws. Returns false, changing nothing, unless both are in the order.
+    func swapTiles(_ first: String, _ second: String) -> Bool {
+        var swapped = false
+        prefs.updateTileOrder { order in
+            swapped = order.swap(first, second)
+            return swapped
+        }
+        if swapped { redraw() }
+        return swapped
+    }
+
     /// Undo of `removeGhostSpace`.
     func putBackGhostSpace(_ space: DisplayMemory.RememberedSpace, at index: Int, into identifier: String) {
         prefs.updateMemory { $0.insertSpace(space, at: index, into: identifier, snapshot: snapshot) }
@@ -185,8 +197,21 @@ final class BarController {
                               isBuiltIn: { Screens.isBuiltIn($0.identifier) ?? false }, now: now)
             }
             focusedDisplay = Self.focusedDisplay(in: snapshot)
-            logical = LogicalSpaces(snapshot: snapshot, memory: prefs.memory, names: names,
-                                    screenOrder: Self.screenOrder(), showsFirstSpace: { self.showsFirstSpace($0) })
+            let previous = logical.columns.map(TileOrder.Entry.init)
+            let screenOrder = Self.screenOrder()
+            let build = {
+                LogicalSpaces(snapshot: self.snapshot, memory: self.prefs.memory, names: names, order: self.prefs.tileOrder,
+                              screenOrder: screenOrder, showsFirstSpace: { self.showsFirstSpace($0) })
+            }
+            logical = build()
+            // New logical spaces join the order, a renamed one keeps its place;
+            // then sort again so this redraw already shows it.
+            var changed = false
+            prefs.updateTileOrder { order in
+                changed = order.update(previous: previous, current: logical.columns.map(TileOrder.Entry.init))
+                return changed
+            }
+            if changed { logical = build() }
             content.runs.append(.init(count: logical.columns.count, spacing: .group))
             content.entries += logical.columns.map { .init(tile: logicalTile($0, names: names)) }
             content.runs.append(.init(count: logical.fullScreen.count, spacing: .group))
