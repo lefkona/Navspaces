@@ -92,7 +92,7 @@ Menu › Help › User manual opens a normal, read-only window with the user man
 
 ### The menu
 
-The menu lists Manage displays and spaces first, with a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", and Quit.
+The menu lists Manage displays and spaces first, in semibold with a grid symbol (the item used most), with a separator under it. Renaming and the on/off settings (in its Advanced section) are found only there. Then come Setup check…, Refresh now, Help › (Current release, User manual), a version line that says "no network access", and Quit.
 
 ### Keyboard
 

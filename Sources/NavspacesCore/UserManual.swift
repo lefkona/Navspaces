@@ -200,7 +200,7 @@ This section gathers every shortcut from the sections above in one list, for qui
 
 ## The menu
 
-The menu is deliberately short. **Manage displays and spaces** comes first, on its own, because renaming and the on/off settings (in its Advanced section) live there. Below a line come **Setup check…**, **Refresh now** and **Help**, and then **Quit Navspaces**.
+The menu is deliberately short. **Manage displays and spaces** comes first, on its own and in bold with a grid icon, because renaming and the on/off settings (in its Advanced section) live there. Below a line come **Setup check…**, **Refresh now** and **Help**, and then **Quit Navspaces**.
 
 ## Privacy and limits
 

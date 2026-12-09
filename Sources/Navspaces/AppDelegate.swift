@@ -78,7 +78,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         // First, on its own: the window for renaming and the on/off settings (Advanced).
-        add(menu, "Manage displays and spaces", #selector(showManageWindow))
+        emphasise(add(menu, "Manage displays and spaces", #selector(showManageWindow)))
         menu.addItem(.separator())
         let issues = setupIssues().count
         add(menu, issues == 0 ? "Setup check…" : "Setup check… (\(issues) to fix)", #selector(showSetupCheck))
@@ -97,10 +97,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     }
 
     /// Adds an item that calls `action` on this object.
-    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") {
+    @discardableResult
+    private func add(_ menu: NSMenu, _ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
         item.target = self
         menu.addItem(item)
+        return item
+    }
+
+    /// Makes the most-used item stand out: semibold text at the menu's own size,
+    /// with a grid symbol in front (drawn by macOS; no image file is bundled).
+    private func emphasise(_ item: NSMenuItem) {
+        let size = NSFont.menuFont(ofSize: 0).pointSize
+        item.attributedTitle = NSAttributedString(
+            string: item.title, attributes: [.font: NSFont.systemFont(ofSize: size, weight: .semibold)])
+        item.image = NSImage(systemSymbolName: "square.grid.2x2", accessibilityDescription: nil)
     }
 
     @objc private func refreshNow() { bar.refreshNow() }
