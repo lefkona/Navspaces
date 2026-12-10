@@ -100,12 +100,15 @@ The tiles take no keyboard input. They never take focus, by design, so they can'
 
 ## 3.4 Setup check
 
-The setup check tells the user in one place whether everything the app depends on is in order. It shows four lines, each marked ✓ or ✕, and each names the exact place to fix a problem:
+The setup check tells the user in one place whether everything the app depends on is in order. It shows five lines, each marked ✓ or ✕, and each names the exact place to fix a problem:
 
 1. Accessibility permission (needed only to press the Switch to Desktop shortcuts).
-2. Switch to Desktop shortcuts on for every desktop you have (lists the ones that are off).
-3. "Displays have separate Spaces" (informational; both settings work).
-4. Reading the Space list works (time of last successful read).
+2. Switch to Desktop shortcuts on for every desktop you have (lists the ones that aren't).
+3. "Move left a space" and "Move right a space" on (needed for full-screen Spaces and desktops beyond 16).
+4. "Displays have separate Spaces" (informational; both settings work).
+5. Reading the Space list works (time of last successful read).
+
+A shortcut counts as on only when the keyboard settings say it is on and give it a key. One the settings don't mention (never turned on) counts as off, and the app never presses it.
 
 The buttons "Open Accessibility Settings" and "Open Keyboard Settings" open those panes through Apple's `x-apple.systempreferences:` URLs. No other URLs exist in the app, and the code refuses to open any other kind.
 

@@ -29,7 +29,7 @@ Switching is the riskiest thing the app does, so the options were compared on pe
 | yabai-style Dock injection | **SIP disabled** | High | Rejected: disabling System Integrity Protection is a major security downgrade. |
 | Synthetic trackpad swipe events | Accessibility | Medium; depends on gesture settings | Rejected. |
 
-The keyboard-shortcut method has one further advantage. Because the app can **read** your shortcut settings (`com.apple.symbolichotkeys`, read-only), it can tell you before a click that a shortcut is off, instead of failing silently.
+The keyboard-shortcut method has one further advantage. Because the app can **read** your shortcut settings (`com.apple.symbolichotkeys`, read-only), it can tell you before a click that a shortcut is off, instead of failing silently. It presses only shortcuts those settings confirm on (`HotkeyTable.confirmedCombo`): one they don't mention counts as off, so a keystroke never lands in the app in front.
 
 ### UI technology
 
@@ -187,8 +187,9 @@ This target holds the logic that decides what the app shows and does. None of it
 |---|---|
 | `Model.swift` | `Space`, `Display`, `Snapshot`: the Space list as the app sees it |
 | `SnapshotParser.swift` | Turns the private Space list's raw dictionaries into a `Snapshot`; type-checks everything, caps sizes, never traps |
-| `Hotkeys.swift` | `KeyCombo`, `HotkeyID` (the only shortcuts the app may press), `HotkeyTable`, `HotkeyParser` (reads `com.apple.symbolichotkeys`) |
+| `Hotkeys.swift` | `KeyCombo`, `HotkeyID` (the only shortcuts the app may press), `HotkeyTable` (which shortcuts are confirmed on), `HotkeyParser` (reads `com.apple.symbolichotkeys`) |
 | `SwitchPlanner.swift` | How to reach a Space (`SwitchPlan`), why it can't (`SwitchProblem`), the order displays switch in, and every user-facing switch message |
+| `SetupCheck.swift` | The lines of the Setup check (permission, both kinds of shortcut, shared Spaces, reading the Space list) and which need fixing |
 | `Names.swift` | `NameSanitizer` (cleans typed names), `TileLabel`, `NameChange` (undoable), `Names` (stored names, validated) |
 | `LogicalSpaces.swift` | `TileTarget`; groups Spaces by name into logical spaces (`Column`, `Cell`), sorts them by the tile order, highlight and switch rules |
 | `TileOrder.swift` | `TileOrder`: the user's order of the logical spaces (validated, capped), new ones at the end, renamed ones keep their place, swaps |
@@ -210,11 +211,13 @@ This target connects the logic above to macOS: it draws the tiles and windows, l
 | File | Holds |
 |---|---|
 | `main.swift` | Starts the app as a menu-bar-only (accessory) app |
-| `AppDelegate.swift` | Owns and wires everything; the menu; Help › Current release; the Setup check |
+| `AppDelegate.swift` | Owns and wires everything; the menu; Help › Current release; the Setup check window (its lines come from `SetupCheck`) |
 | `Core.swift` | `Preferences` (own `UserDefaults` domain, validated), `SpaceMonitor` (refresh on every change), `SpaceSwitcher` (press, verify, retry) |
 | `System.swift` | The app's only contact points with macOS services: `SpaceReader`, `HotkeyReader`, `Screens`, `KeyPoster` (the only code that posts input), `AppActivator` (the only code that brings another app forward), `LoginItem`, `SettingsLinks` |
 | `SpaceAppsReader.swift` | The only code that reads the window list (number, owner, layer, alpha and size only) |
-| `BarController.swift` | Keeps the tiles in sync, the floating bar, the apps column, switching, Option-Control drag, renaming; `NamePrompt`, `MessagePanel` |
+| `BarController.swift` | Keeps the tiles in sync, the floating bar, the apps column, switching, Option-Control drag, renaming |
+| `NamePrompt.swift` | The rename dialog |
+| `MessagePanel.swift` | The short message under the tiles, e.g. why a switch failed |
 | `MenuBarItem.swift` | `SpaceTilesView` (the row of tiles), `TileArt` (draws a tile and the "!"), `MenuBarItem` (the status item), `FallbackBar` |
 | `BarViews.swift` | `TileModel`, `Palette`, `Metrics`, `FloatingPanel`, `PanelBoxView`, the Manage window's tiles, and the apps column (`AppsPanel` and its rows) |
 | `ManageWindow.swift` | The Manage displays and spaces window: grid, renames, drags, swapping columns, undo, Advanced settings |
