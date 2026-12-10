@@ -16,6 +16,14 @@ final class SnapshotParserTests: XCTestCase {
         XCTAssertEqual(snap.desktopCount, 5)
     }
 
+    func testDuplicateDisplayInOtherCaseIsIgnored() {
+        let snapshot = SnapshotParser.parse([
+            Fixtures.display("AAAA-1111", current: 1, spaces: [Fixtures.space(1)]),
+            Fixtures.display("aaaa-1111", current: 2, spaces: [Fixtures.space(2)]),
+        ])
+        XCTAssertEqual(snapshot.displays.map(\.identifier), ["AAAA-1111"])
+    }
+
     func testFullScreenSpace() {
         let fs = Fixtures.twoDisplaysSnapshot.displays[0].spaces[3]
         XCTAssertEqual(fs.kind, .fullscreen)

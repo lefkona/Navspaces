@@ -130,13 +130,13 @@ The tile gets a thick ring. When it has had the ring for a moment, the display y
 
 Only that display switches. A tile whose logical space has no Space on that display doesn't react.
 
-Navspaces never moves windows itself: you hold the window, and Navspaces only presses the desktop shortcut.
+Navspaces never moves windows itself: you hold the window, and Navspaces only presses the desktop's Switch to Desktop shortcut. If that shortcut isn't turned on, the tile gets a red ring and a message says which one to turn on.
 
 ## Manage displays and spaces
 
 Manage displays and spaces is the one window where you name, arrange and configure everything. This section walks through what it shows and what you can do in it.
 
-You open it from the menu › Manage displays and spaces. It is a normal window that you can close, minimise and resize, and it opens in front of all other windows, ready to use, on the display you're working on (the one whose menu bar or floating bar you clicked), whichever display it was last closed on. Like the manual window, it shows on every desktop, so it stays with you when you switch Space.
+You open it from the menu › Manage displays and spaces. It is a normal window that you can close, minimise and resize, and it opens in front of all other windows, ready to use, on the display whose menu bar or floating bar you clicked, whichever display it was last closed on. Like the manual window, it shows on every desktop, so it stays with you when you switch Space.
 
 **The grid** shows the connected displays, with one column per logical space and one row per display, in macOS's display order. Each column's heading has three rows: Tile number, Tile name and Tile displayed. Each cell holds that display's Space, or "Not assigned" with the display's name when it has none. A Space is strong orange when it's the one on screen (in the disconnected displays' bars too) and pale when another Space of its logical space is; the headings follow the display you're working on.
 
@@ -172,7 +172,7 @@ A Mac without a built-in display, or with its lid closed, has only external disp
 
 ## Help
 
-The Help submenu has two items. **Help › Current release** shows the version you're running and what's in it, and **Help › User manual** opens this manual, on the display you're working on.
+The Help submenu has two items. **Help › Current release** shows the version you're running and what's in it, and **Help › User manual** opens this manual, on the display whose menu bar you clicked.
 
 ## Keyboard and mouse shortcuts
 
@@ -199,6 +199,8 @@ The menu is deliberately short. **Manage displays and spaces** comes first, on i
 This last section sums up what Navspaces will never do, and the limits that macOS sets on what it can do.
 
 Navspaces has no network access, runs no scripts and needs no permission other than Accessibility. It writes only its own preferences.
+
+Navspaces presses only the Mission Control shortcuts that your keyboard settings show as turned on. A shortcut you never turned on counts as off: Navspaces doesn't press it, the Setup check lists it, and a click on its tile says which one to turn on.
 
 Desktops 1 to 16 switch with one shortcut each. macOS has no shortcut beyond 16, so those desktops, like a full-screen app's Space, are reached step by step, and only on the display under the pointer.
 

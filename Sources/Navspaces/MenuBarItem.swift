@@ -77,7 +77,9 @@ final class SpaceTilesView: NSView {
         self.showsToolTips = showsToolTips
         layout = MenuBarGeometry.layout(content.runs, warning: content.warning, metrics: metrics)
         setAccessibilityLabel(content.summary)
-        if let hovered, hovered >= content.entries.count {
+        // The hovered tile went, or another took its place (a swap, a rename):
+        // let go of it, so the apps column doesn't stay for the old one.
+        if let hovered, hovered >= content.entries.count || content.entries[hovered].tile.target != hoveredTile?.target {
             self.hovered = nil
             hoveredTile = nil
         }
@@ -448,11 +450,13 @@ final class MenuBarItem: NSObject {
         return NSScreen.screens.contains { $0.frame.contains(middle) }
     }
 
+    /// A click on the status item: handled by the tiles view.
     @objc private func buttonClicked(_ sender: Any?) {
         guard let event = NSApp.currentEvent else { return }
         view.buttonClicked(event)
     }
 
+    /// The status item's window moved, changed screen or visibility.
     @objc private func windowChanged(_ note: Notification) {
         guard let window = note.object as? NSWindow, window === item.button?.window else { return }
         onVisibilityChange?()

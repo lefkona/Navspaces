@@ -52,7 +52,7 @@ Once the app is installed, a few settings need to be made a single time before i
 4. **Place the tiles.** The tiles appear in the menu bar, one per logical space. Hold Command and drag them towards the clock, so that macOS hides them last when the menu bar gets full.
 5. **Optionally,** right-click the tiles › Manage displays and spaces › Advanced and tick Launch at login.
 
-To check everything at once, right-click the tiles › **Setup check…**. All four lines should show ✓, and the amber **!** disappears from the menu bar.
+To check everything at once, right-click the tiles › **Setup check…**. All five lines should show ✓, and the amber **!** disappears from the menu bar.
 
 ## 6.3 Daily use
 

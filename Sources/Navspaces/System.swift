@@ -30,6 +30,22 @@ enum HotkeyReader {
     }
 }
 
+/// Tells one boot of the Mac from the next: macOS reuses Space ids after a
+/// restart, so saved ids count only within the same boot.
+enum SystemBoot {
+    /// `kern.bootsessionuuid`, which macOS makes anew at every boot (unlike
+    /// `kern.boottime`, it doesn't move when the clock is set); read once, nil
+    /// if it can't be read.
+    static let current: String? = {
+        var size = 0
+        guard sysctlbyname("kern.bootsessionuuid", nil, &size, nil, 0) == 0, size > 1, size <= 64 else { return nil }
+        var bytes = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("kern.bootsessionuuid", &bytes, &size, nil, 0) == 0 else { return nil }
+        let text = String(decoding: bytes.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+        return text.isEmpty ? nil : text
+    }()
+}
+
 /// Maps macOS display identifiers to screens and names.
 @MainActor
 enum Screens {
@@ -145,9 +161,12 @@ enum KeyPoster {
         return true
     }
 
-    /// A short pause between key events, so macOS sees each one separately.
+    /// The pause between key events, so macOS sees each one separately.
+    private static let keyPause: Duration = .milliseconds(8)
+
+    /// A short pause between key events (`keyPause`).
     private static func pause() async {
-        try? await Task.sleep(for: .milliseconds(8))
+        try? await Task.sleep(for: keyPause)
     }
 }
 

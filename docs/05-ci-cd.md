@@ -20,7 +20,7 @@ The delivery process is made of a handful of parts, each with one job. Together 
 A pipeline that builds the app could also be used to tamper with it, so the pipeline needs protecting too. The measures below limit what any single step, or any outside action, can do.
 
 - Every action is pinned to a full commit SHA, with its version in a comment: `actions/checkout` v7.0.1, `actions/upload-artifact` v7.0.2, `github/codeql-action` v4.39.5 and `actions/attest-build-provenance` v4.2.2.
-- The default permission is `permissions: contents: read`. Only the release job can write, and only to releases.
+- The default permission is `permissions: contents: read`. Only the release job gets write permissions: `contents: write` to create the release, and `id-token: write` and `attestations: write` for the build provenance.
 - Checkout uses `persist-credentials: false`, so later steps can't reuse the token.
 - There are no secrets, no self-hosted runners and no `pull_request_target`.
 - The tag is validated (`vX.Y.Z`) before it is used anywhere.

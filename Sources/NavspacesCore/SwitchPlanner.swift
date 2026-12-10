@@ -4,17 +4,21 @@ import Foundation
 public enum SwitchProblem: Equatable, Sendable {
     /// The Space is no longer in the list (deleted or display unplugged).
     case unknownSpace
-    /// "Switch to Desktop N" is turned off in Keyboard Shortcuts.
+    /// "Switch to Desktop N" isn't confirmed on in Keyboard Shortcuts: turned
+    /// off, or never turned on (the settings don't mention it).
     case shortcutOff(desktop: Int)
-    /// "Switch to Desktop N" has no key assigned (desktops 10–16 by default).
+    /// "Switch to Desktop N" is on but has no key (or N is above 16).
     case noShortcut(desktop: Int)
     /// Full-screen Spaces (and desktops without a shortcut) can only be reached step by step,
     /// and macOS steps the display under the mouse pointer, which isn't the target display.
     case notOnPointerDisplay
-    /// "Move left/right a Space" is turned off or unassigned.
+    /// "Move left/right a Space" isn't confirmed on, or has no key.
     case stepShortcutOff
     /// Too many steps away to step safely.
     case tooFar
+    /// Option-Control drag presses only Switch to Desktop shortcuts, and this
+    /// Space (a full-screen one) can only be stepped to.
+    case desktopShortcutOnly
 }
 
 /// What to press to reach a Space.
@@ -30,15 +34,19 @@ public enum SwitchPlan: Equatable, Sendable {
 }
 
 /// Decides how to switch Space using only the user's own Mission Control shortcuts,
-/// and words the messages when that isn't possible. Pure logic, so it's fully tested.
+/// and only those their settings confirm on (`HotkeyTable.confirmedCombo`), and
+/// words the messages when that isn't possible. Pure logic, so it's fully tested.
 public enum SwitchPlanner {
     /// Upper bound on key presses for one switch.
     public static let maxSteps = 32
 
     /// Decides how to reach `spaceID`.
-    /// - Parameter pointerDisplay: identifier of the display under the mouse pointer.
+    /// - Parameters:
+    ///   - pointerDisplay: identifier of the display under the mouse pointer.
+    ///   - allowSteps: false for Option-Control drag, which may press only a
+    ///     Switch to Desktop shortcut (never "Move left/right a space").
     public static func plan(to spaceID: UInt64, in snapshot: Snapshot,
-                            hotkeys: HotkeyTable, pointerDisplay: String?) -> SwitchPlan {
+                            hotkeys: HotkeyTable, pointerDisplay: String?, allowSteps: Bool = true) -> SwitchPlan {
         guard let found = snapshot.locate(spaceID: spaceID) else {
             return .unavailable(.unknownSpace)
         }
@@ -49,15 +57,17 @@ public enum SwitchPlanner {
         var hotkeyProblem: SwitchProblem? = nil
         if space.kind == .desktop, let number = space.desktopNumber {
             if let id = HotkeyID.switchToDesktop(number) {
-                let setting = hotkeys.setting(for: id)
-                if let combo = setting.combo, setting.enabled != false {
+                if let combo = hotkeys.confirmedCombo(for: id) {
                     return .pressHotkey(id: id, combo: combo, desktop: number)
                 }
-                hotkeyProblem = setting.combo == nil ? .noShortcut(desktop: number) : .shortcutOff(desktop: number)
+                let on = hotkeys.setting(for: id).enabled == true
+                hotkeyProblem = on ? .noShortcut(desktop: number) : .shortcutOff(desktop: number)
             } else {
                 hotkeyProblem = .noShortcut(desktop: number)
             }
         }
+
+        guard allowSteps else { return .unavailable(hotkeyProblem ?? .desktopShortcutOnly) }
 
         // Step fallback: only on the display under the pointer (where macOS applies it).
         let stepPlan = planSteps(to: space, on: display, hotkeys: hotkeys, pointerDisplay: pointerDisplay)
@@ -89,14 +99,13 @@ public enum SwitchPlanner {
     /// After switching several displays, the focus may have moved to another
     /// display. Returns the press that brings it back to `spaceID`'s display:
     /// only when that Space is showing, doesn't have the focus, and is a desktop
-    /// whose "Switch to Desktop N" shortcut is on. Otherwise nil (nothing to press).
+    /// whose "Switch to Desktop N" shortcut is confirmed on. Otherwise nil (nothing to press).
     public static func refocusPlan(on spaceID: UInt64, in snapshot: Snapshot, hotkeys: HotkeyTable) -> SwitchPlan? {
         guard let active = snapshot.activeSpaceID, active != spaceID,
               let found = snapshot.locate(spaceID: spaceID), found.display.currentSpaceID == spaceID,
               found.space.kind == .desktop, let number = found.space.desktopNumber,
-              let id = HotkeyID.switchToDesktop(number) else { return nil }
-        let setting = hotkeys.setting(for: id)
-        guard let combo = setting.combo, setting.enabled != false else { return nil }
+              let id = HotkeyID.switchToDesktop(number),
+              let combo = hotkeys.confirmedCombo(for: id) else { return nil }
         return .pressHotkey(id: id, combo: combo, desktop: number)
     }
 
@@ -123,10 +132,7 @@ public enum SwitchPlanner {
         if delta == 0 { return .alreadyThere }
         if abs(delta) > maxSteps { return .unavailable(.tooFar) }
         let id = delta > 0 ? HotkeyID.moveRightASpace : HotkeyID.moveLeftASpace
-        let setting = hotkeys.setting(for: id)
-        guard let combo = setting.combo, setting.enabled != false else {
-            return .unavailable(.stepShortcutOff)
-        }
+        guard let combo = hotkeys.confirmedCombo(for: id) else { return .unavailable(.stepShortcutOff) }
         return .step(id: id, combo: combo, count: abs(delta))
     }
 
@@ -148,6 +154,8 @@ public enum SwitchPlanner {
             return "Turn on \"Move left a space\" and \"Move right a space\" in \(shortcutSettings)."
         case .tooFar:
             return "That Space is too far away to step to. Use Mission Control."
+        case .desktopShortcutOnly:
+            return "Option-Control drag takes windows only to desktops, using their Switch to Desktop shortcuts."
         }
     }
 

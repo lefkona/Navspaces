@@ -56,7 +56,12 @@ public enum HotkeyID {
     }
 }
 
-/// The user's Mission Control shortcuts, with Apple's defaults for the ones not mentioned.
+/// The user's Mission Control shortcuts, as their settings record them.
+///
+/// Only a shortcut the settings confirm on (`enabled = 1`, with a key) is ever
+/// pressed. One the settings don't mention is treated as off: macOS ships the
+/// Switch to Desktop shortcuts off, and a keystroke macOS doesn't catch lands
+/// in the app in front.
 public struct HotkeyTable: Equatable, Sendable {
     let settings: [Int: HotkeySetting]
 
@@ -64,28 +69,25 @@ public struct HotkeyTable: Equatable, Sendable {
         self.settings = settings.filter { HotkeyID.isAllowed($0.key) }
     }
 
-    /// The user's setting for a shortcut, or Apple's default when they never changed it.
+    /// The user's setting for a shortcut; no key and unknown on/off when the
+    /// settings don't mention it.
     public func setting(for id: Int) -> HotkeySetting {
-        if let s = settings[id] { return s }
-        return HotkeyTable.appleDefault(for: id)
+        settings[id] ?? HotkeySetting(combo: nil, enabled: nil)
     }
 
-    /// Apple's defaults: Control-1…9 for desktops 1–9 (off unless turned on, but the
-    /// key is known), Control-Left/Right for moving one Space, on by default.
-    static func appleDefault(for id: Int) -> HotkeySetting {
-        let digitKeyCodes: [UInt16] = [18, 19, 20, 21, 23, 22, 26, 28, 25] // 1…9
-        switch id {
-        case HotkeyID.moveLeftASpace:
-            return HotkeySetting(combo: KeyCombo(keyCode: 123, modifiers: KeyCombo.control | KeyCombo.function), enabled: true)
-        case HotkeyID.moveRightASpace:
-            return HotkeySetting(combo: KeyCombo(keyCode: 124, modifiers: KeyCombo.control | KeyCombo.function), enabled: true)
-        case 118...126:
-            return HotkeySetting(combo: KeyCombo(keyCode: digitKeyCodes[id - 118], modifiers: KeyCombo.control), enabled: nil)
-        default:
-            return HotkeySetting(combo: nil, enabled: nil)
-        }
+    /// The key to press for a shortcut, only when the settings confirm it on
+    /// and give it a key; otherwise nil, and it must not be pressed.
+    public func confirmedCombo(for id: Int) -> KeyCombo? {
+        let setting = setting(for: id)
+        return setting.enabled == true ? setting.combo : nil
     }
 
+    /// True when both "Move left a space" and "Move right a space" are confirmed on.
+    public var stepShortcutsConfirmed: Bool {
+        confirmedCombo(for: HotkeyID.moveLeftASpace) != nil && confirmedCombo(for: HotkeyID.moveRightASpace) != nil
+    }
+
+    /// No settings read: nothing is confirmed, so nothing is pressed.
     public static let defaults = HotkeyTable(settings: [:])
 
     /// Desktops 1…`count` (at most 16) whose "Switch to Desktop N" shortcut
@@ -96,8 +98,7 @@ public struct HotkeyTable: Equatable, Sendable {
         guard last >= 1 else { return [] }
         return (1...last).filter { number in
             guard let id = HotkeyID.switchToDesktop(number) else { return false }
-            let setting = self.setting(for: id)
-            return setting.enabled != true || setting.combo == nil
+            return confirmedCombo(for: id) == nil
         }
     }
 }

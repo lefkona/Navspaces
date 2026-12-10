@@ -248,10 +248,10 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
             .map { DisplayLabelView(text: $0.name, scale: 1, ghost: !$0.connected).preferredWidth } + [ceil(titleWidth)])
             .max() ?? 0
         let cellWidths = overview.sections.flatMap(\.rows).map {
-            TileView.width(for: tileModel($0), compact: false, scale: 1)
+            TileView.width(for: tileModel($0), scale: 1)
         }
         let headerWidths = logical.columns.map {
-            TileView.width(for: headerModel($0), compact: false, scale: Metrics.headerScale)
+            TileView.width(for: headerModel($0), scale: Metrics.headerScale)
         }
         let tileWidth = (cellWidths + headerWidths).max() ?? Metrics.normalTile.lowerBound
 
@@ -326,6 +326,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         ]
     }
 
+    /// A tick box in Advanced was clicked: applies that setting.
     @objc private func settingClicked(_ sender: NSButton) {
         let settings = self.settings
         guard settings.indices.contains(sender.tag) else { return }
@@ -381,7 +382,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
 
     /// The sentence explaining a column started by a second Space with the same name.
     private func duplicateNote(_ column: LogicalSpaces.Column, names: [DisplayOverview.Section]) -> String {
-        let display = names.first { $0.identifier == column.duplicateOn }?.name ?? "A display"
+        let display = names.first { section in column.duplicateOn.map { Display.same(section.identifier, $0) } == true }?.name ?? "A display"
         return "\(display) has two Spaces named \(column.title); the second one has its own column."
     }
 
@@ -421,7 +422,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
             if field.isEnabled { fields.append(field) }
 
             let target = TileTarget.logical(column.key)
-            let tile = TileView(model: headerModel(column), compact: false, scale: Metrics.headerScale)
+            let tile = TileView(model: headerModel(column), scale: Metrics.headerScale)
             tile.frame = NSRect(x: x, y: nameY, width: tileWidth, height: Metrics.tileHeight)
             tile.renameTitle = "Rename on Every Display…"
             tile.toolTip = column.duplicateOn != nil ? duplicateNote(column, names: names)
@@ -577,7 +578,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
 
     /// A Space's tile, hovering like in the menu bar; registered for the hover column.
     private func spaceTile(_ model: TileModel, frame: NSRect, toolTip: String) -> TileView {
-        let tile = TileView(model: model, compact: false, scale: 1)
+        let tile = TileView(model: model, scale: 1)
         tile.frame = frame
         tile.toolTip = bar.showsAppsOnHover ? nil : toolTip
         tile.onHover = { [weak bar = self.bar, weak tile] inside in
@@ -683,6 +684,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
         return tile
     }
 
+    /// A disconnected display's Forget button: forgets it (undoable).
     @objc private func forget(_ sender: NSButton) {
         guard let identifier = sender.identifier?.rawValue else { return }
         if let record = bar.forgetDisplay(identifier) { registerRestore(record) }
@@ -941,7 +943,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
     /// The hint shown while a disconnected display's Space is dragged.
     private func dragHint(_ row: DisplayOverview.Row) -> String {
         guard let display = row.onDisplay,
-              let name = shown?.overview.sections.first(where: { $0.identifier == display })?.name else {
+              let name = shown?.overview.sections.first(where: { Display.same($0.identifier, display) })?.name else {
             return "macOS no longer has this Space, so it can't be moved. Forget the display to drop it."
         }
         return "Drop on the \(name) row: macOS already moved this Space there, and it can't be moved to another display."
@@ -970,7 +972,7 @@ final class ManageWindowController: NSObject, NSWindowDelegate, NSTextFieldDeleg
 
     /// Lights up the connected display's row the Space may be dropped on.
     private func highlight(_ target: String?) {
-        for (identifier, view) in connectedBars { view.highlighted = identifier == target }
+        for (identifier, view) in connectedBars { view.highlighted = target.map { Display.same(identifier, $0) } == true }
     }
 
     /// The tile under a point in screen coordinates (for the hover column).

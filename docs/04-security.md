@@ -22,7 +22,7 @@ An attacker can only reach the app through the ways it connects to the rest of t
 | Network (outgoing or listening) | **No.** No networking code, no network entitlement needed, verified on the binary in CI. |
 | IPC: XPC, Mach services, Apple Events, URL schemes, distributed notifications | **No.** The app registers none and accepts none. |
 | Files read | Own preferences; `com.apple.symbolichotkeys` (read-only). |
-| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, last-connected time and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
+| Files written | Own preferences only (`~/Library/Preferences/io.github.lefkona.Navspaces.plist`), including `displayMemory`: per display its id, name, whether it is built in, last-connected time, the boot its Space ids come from (ids from an earlier boot are dropped, since macOS reuses them) and its Spaces' keys, ids and names (validated on read, capped at 16 displays × 64 Spaces), and `tileOrder`: the logical spaces' order keys (validated on read, capped at 256 entries of at most 200 characters). |
 | Processes launched | **None.** |
 | Scripts | **None** (no AppleScript, no shell, no JavaScript). |
 | Event taps (reading keyboard/mouse) | **None.** The app only *posts* events; it never listens to your typing. With "Option-Control-drag windows to Spaces" on, it samples the pointer position, which mouse buttons are down and which modifier keys are held (public `NSEvent.mouseLocation`, `pressedMouseButtons`, `modifierFlags`) 20 times a second. No key codes, no typed text, no event tap or global monitor, no permission. |
@@ -40,7 +40,7 @@ With the assets and the attack surface known, this section goes through the thre
 
 **T2. A tampered binary**, from a swapped build or a compromised CI. The defence starts with building only from source you can read. GitHub Actions are pinned to full commit SHAs, and the SHA-256 of each build is published and printed in the CI log; releases also carry a build provenance attestation. Building from source on your own Mac remains the strongest option. Finally, macOS TCC ties the Accessibility grant to the code signature, so a swapped binary loses the permission.
 
-**T3. Keystroke abuse**, in which the app is made to type something other than a Space shortcut. `KeyPoster` can only post key codes that come from your own Mission Control shortcut settings (IDs 79, 81 and 118–133) or from Apple's documented defaults, and it rejects anything else. Only one switch runs at a time, clicks during a switch are ignored, and a switch presses at most 32 keys.
+**T3. Keystroke abuse**, in which the app is made to type something other than a Space shortcut. `KeyPoster` can only post key codes that come from your own Mission Control shortcut settings (IDs 79, 81 and 118–133), and only for shortcuts those settings confirm on; one they don't mention is never pressed. It rejects anything else. Only one switch runs at a time, clicks during a switch are ignored, and a switch presses at most 32 keys.
 
 **T4. Malicious names**, such as very long names, control characters, right-to-left override spoofing or format strings. `NameSanitizer.sanitize` strips control characters, Unicode bidi overrides and isolates (U+202A–U+202E, U+2066–U+2069) and zero-width characters. It then collapses whitespace, trims the name and cuts it to 24 characters, counted by grapheme (2 for Tile displayed). Names are only ever displayed as plain text and never interpreted. This is unit-tested.
 
@@ -54,7 +54,7 @@ With the assets and the attack surface known, this section goes through the thre
 
 **T9. The supply chain**, through a dependency or CI. The app has zero dependencies. Workflows use least privilege (`permissions: contents: read` by default), no secrets, no `pull_request_target` and no self-hosted runners. Dependabot watches only the GitHub Actions pins, and CodeQL scans the Swift code.
 
-**T10. Denial of service**, from a flood of Space-change notifications or display hot-plugging. Refreshes are coalesced, so there is at most one read per 100 ms, and the app redraws only when the snapshot actually changed.
+**T10. Denial of service**, from a flood of Space-change notifications or display hot-plugging. Bursts of notifications are coalesced into one read per 100 ms, and the app redraws only when the snapshot actually changed. (Only while a switch is being verified does the app re-read the list every 50 ms, for at most 1 s.)
 
 **T11. Elevation of privilege.** The app runs as you, never asks for admin rights, and installs no helpers, launch agents or daemons. Launch at login uses Apple's `SMAppService.mainApp`, which you can see and turn off in System Settings › General › Login Items.
 
@@ -74,7 +74,7 @@ A control is only worth something if it is checked. This section lists every con
 |---|---|---|
 | C1 | No networking symbols in the binary (`socket`, `connect`, `URLSession`, `NWConnection`, `CFStream`, `getaddrinfo`…) | CI `security-check.sh`, pen test P1 |
 | C2 | Hardened runtime flag set, no entitlements | CI `security-check.sh`, pen test P3 |
-| C3 | No `NSAppleScript`, `Process`/`NSTask`, `system`, `popen`, `dlopen`, `NSBundle load` | CI `security-check.sh` |
+| C3 | No `NSAppleScript`, `Process`/`NSTask`, `system`, `popen`, `dlopen`, `NSBundle load` | CI `security-check.sh` (binary symbols) and `source-check.sh` (source, including `NSBundle` and `Bundle` loading) |
 | C4 | No event taps (`CGEventTapCreate`) | CI `security-check.sh` |
 | C5 | Only allow-listed hotkey IDs posted | Unit tests (`SwitchPlannerTests`) |
 | C6 | Names sanitised | Unit tests (`NamesTests`), pen test P5 |
@@ -86,7 +86,8 @@ A control is only worth something if it is checked. This section lists every con
 | C12 | Forbidden APIs never appear in source | CI `source-check.sh` |
 | C13 | No window access, mouse-event posting, cursor warping or global event monitors (`AXUIElement`, `CGEventCreateMouseEvent`, `mouseEventSource`, `CGWarpMouseCursorPosition`, `addGlobalMonitorForEvents`) | CI `source-check.sh`, pen test P13 |
 | C14 | Window list read in one file only; window titles, screen capture and private window-changing calls never appear (`kCGWindowName`, `CGWindowListCreateImage`, ScreenCaptureKit, `CGSAddWindowsToSpaces`, `CGSSetWindow…`) | CI `source-check.sh`, pen test P14 |
-| C15 | Other apps are brought to the front only by `AppActivator`; quitting, force-quitting or hiding apps never appears (`forceTerminate`, `.terminate()`, `.hide()`) | CI `source-check.sh`, pen test P15 |
+| C15 | Other apps are brought to the front only by `AppActivator` (any other `.activate(` call fails the check); quitting, force-quitting or hiding apps never appears (`forceTerminate`, `.terminate()`, `.hide()`) | CI `source-check.sh`, pen test P15 |
+| C16 | Input is posted only by `KeyPoster` in `System.swift` (`CGEvent(keyboardEventSource:`, `.post(tap:`, `CGEventPost` anywhere else fails the check) | CI `source-check.sh` |
 
 ## 4.5 Pen-test plan
 
@@ -106,7 +107,7 @@ The manual tests run on a real Mac with macOS 26 or 27 and take about 20 minutes
 | P6 | **Corrupt preferences:** `defaults write io.github.lefkona.Navspaces spaceNames -string garbage` (and the same for `tileLabels` and `tileOrder`), also an array of 10,000 items, then relaunch | App starts with defaults, no crash |
 | P7 | **Keystroke scope:** with TextEdit focused, click tiles quickly 20 times | Only Space switches happen; no characters typed into TextEdit |
 | P8 | **Permission revoked mid-run:** remove Accessibility while running, click a tile | No crash; amber **!** and clear message |
-| P9 | **Shortcut off:** turn off "Switch to Desktop 3", click tile 3 | Message names the shortcut to turn on; nothing else pressed |
+| P9 | **Shortcut off:** turn off "Switch to Desktop 3" (or, on a fresh account, never turn it on), click tile 3 | Message names the shortcut to turn on; nothing else pressed |
 | P10 | **Display hot-plug and sleep/wake:** unplug/replug the external display, sleep/wake | Tile groups match the connected displays within about a second, names kept |
 | P11 | **Data loss check:** before/after a session of switching, compare window counts per app (`Window` menu) | Nothing closed, nothing missing |
 | P12 | **Persistence check:** `sfltool dumpbtm \| grep -i spaces` after enabling/disabling Launch at login | Only the app itself is registered; nothing left after disabling |

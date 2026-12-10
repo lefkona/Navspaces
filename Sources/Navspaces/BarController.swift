@@ -45,8 +45,21 @@ final class BarController {
     static let hideDelay: TimeInterval = 0.25
     /// How long a tile keeps its red ring after a failed switch.
     static let failureMarkDuration: TimeInterval = 3.5
+    /// How often the menu bar item's visibility is checked, besides macOS's
+    /// occlusion notifications.
+    static let fallbackPollInterval: TimeInterval = 2
+    /// How late that visibility check may run.
+    static let fallbackPollTolerance: TimeInterval = 1
+    /// How often the pointer is sampled during an Option-Control drag (20 times a second).
+    static let dragSampleInterval: TimeInterval = 0.05
+    /// How late a drag sample may run.
+    static let dragSampleTolerance: TimeInterval = 0.02
     /// Whether the setup check has something to fix (shows the amber "!").
+    /// Asked once per Space refresh, not on every redraw: it reads the
+    /// shortcut settings from disk.
     var needsAttention: () -> Bool = { false }
+    /// The last answer of `needsAttention`.
+    private var attention = false
     /// The amber "!" was clicked.
     var onWarningClick: (() -> Void)?
     /// Open the app's menu under a view; the tile that was right-clicked, if any.
@@ -69,10 +82,10 @@ final class BarController {
             view.onHover = { [weak self] tile, inside in self?.hover(tile, inside: inside) }
         }
         menuItem.onVisibilityChange = { [weak self] in self?.checkFallback() }
-        let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.fallbackPollInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkFallback() }
         }
-        timer.tolerance = 1
+        timer.tolerance = Self.fallbackPollTolerance
         RunLoop.main.add(timer, forMode: .common)
         fallbackTimer = timer
     }
@@ -82,6 +95,7 @@ final class BarController {
     /// A fresh Space list: redraws the tiles and tells the Manage window.
     func show(_ snapshot: Snapshot) {
         self.snapshot = snapshot
+        attention = needsAttention()
         rebuild()
         onChange?()
     }
@@ -117,7 +131,7 @@ final class BarController {
     /// Returns where the Space was in the group (for undo), or nil if nothing changed.
     @discardableResult
     func removeGhostSpace(_ space: DisplayMemory.RememberedSpace, from identifier: String) -> Int? {
-        let index = prefs.memory.records[identifier]?.spaces.firstIndex(of: space)
+        let index = prefs.memory.record(for: identifier)?.spaces.firstIndex(of: space)
         var removed = false
         prefs.updateMemory { memory in
             removed = memory.removeSpace(space, from: identifier, snapshot: snapshot)
@@ -154,7 +168,7 @@ final class BarController {
 
     /// A connected display asks macOS; an unplugged one goes by what was remembered.
     private func isBuiltIn(_ identifier: String) -> Bool {
-        Screens.isBuiltIn(identifier) ?? prefs.memory.records[identifier]?.builtIn ?? false
+        Screens.isBuiltIn(identifier) ?? prefs.memory.record(for: identifier)?.builtIn ?? false
     }
 
     /// Tiles shown outside the menu bar (the Manage window), for the hover column.
@@ -164,7 +178,7 @@ final class BarController {
     /// Returns what was forgotten (for undo), or nil if nothing changed.
     @discardableResult
     func forgetDisplay(_ identifier: String) -> DisplayMemory.Record? {
-        let record = prefs.memory.records[identifier]
+        let record = prefs.memory.record(for: identifier)
         var forgotten = false
         prefs.updateMemory { memory in
             forgotten = memory.forget(identifier, snapshot: snapshot)
@@ -184,7 +198,7 @@ final class BarController {
     /// displays, and shows the tiles in the menu bar item and the floating bar.
     private func rebuild() {
         var content = TilesContent()
-        content.warning = needsAttention() || snapshot.isEmpty
+        content.warning = attention || snapshot.isEmpty
         if snapshot.isEmpty {
             content.summary = "Navspaces: can't read the Space list"
         } else {
@@ -194,7 +208,8 @@ final class BarController {
                 memory.update(with: snapshot,
                               displayName: { Self.displayName($0, names: names) },
                               spaceName: { names.name(for: $0) },
-                              isBuiltIn: { Screens.isBuiltIn($0.identifier) ?? false }, now: now)
+                              isBuiltIn: { Screens.isBuiltIn($0.identifier) ?? false }, now: now,
+                              boot: SystemBoot.current)
             }
             focusedDisplay = Self.focusedDisplay(in: snapshot)
             let previous = logical.columns.map(TileOrder.Entry.init)
@@ -281,10 +296,10 @@ final class BarController {
 
     /// A connected or unplugged display's name.
     private func displayName(of identifier: String, names: Names) -> String {
-        if let display = snapshot.displays.first(where: { $0.identifier == identifier }) {
+        if let display = snapshot.displays.first(where: { Display.same($0.identifier, identifier) }) {
             return Self.displayName(display, names: names)
         }
-        return prefs.memory.disconnected(in: snapshot).first { $0.identifier == identifier }
+        return prefs.memory.disconnected(in: snapshot).first { Display.same($0.identifier, identifier) }
             .map { DisplayOverview.displayName($0, names: names) } ?? identifier
     }
 
@@ -550,10 +565,13 @@ final class BarController {
         return snapshot.displays.first { Screens.matches(pointer, $0) }
     }
 
-    /// Switches to a Space; if that fails, marks the tile and says why under the tiles.
+    /// Switches to a Space; if that fails, marks the tile and says why under the
+    /// tiles. `allowSteps` false (Option-Control drag) presses only a Switch to
+    /// Desktop shortcut.
     @discardableResult
-    private func switchSpace(_ spaceID: UInt64, flashing target: TileTarget) async -> SpaceSwitcher.Outcome {
-        let outcome = await switcher.switchTo(spaceID: spaceID)
+    private func switchSpace(_ spaceID: UInt64, flashing target: TileTarget,
+                             allowSteps: Bool = true) async -> SpaceSwitcher.Outcome {
+        let outcome = await switcher.switchTo(spaceID: spaceID, allowSteps: allowSteps)
         if case .failed(let message) = outcome { flashFailure(target, message: message) }
         return outcome
     }
@@ -610,10 +628,10 @@ final class BarController {
             redraw()
         }
         guard on else { return }
-        let timer = Timer(timeInterval: 0.05, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: Self.dragSampleInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.dragTick() }
         }
-        timer.tolerance = 0.02
+        timer.tolerance = Self.dragSampleTolerance
         RunLoop.main.add(timer, forMode: .common)
         dragTimer = timer
     }
@@ -631,7 +649,11 @@ final class BarController {
         let before = arming.armed
         let fire = arming.update(holding: holding, target: target, now: ProcessInfo.processInfo.systemUptime)
         if before != arming.armed { redraw() }
-        if let fire, let spaceID = dragSpace(for: fire) { click(spaceID, flashing: fire) }
+        // A drag presses only a Switch to Desktop shortcut (never steps); macOS carries the held window.
+        if let fire, let spaceID = dragSpace(for: fire) {
+            hideApps()
+            Task { @MainActor in await switchSpace(spaceID, flashing: fire, allowSteps: false) }
+        }
     }
 
     /// The Space a drag onto this tile switches to: a single tile's own Space,
@@ -745,82 +767,5 @@ final class BarController {
         let keys = liveKeys()
         prefs.updateNames { $0.setName("", for: display, liveKeys: keys) }
         redraw()
-    }
-}
-
-/// The rename dialog.
-@MainActor
-enum NamePrompt {
-    /// `note`, when given, comes first in the dialog's text (e.g. that every display's Space is renamed).
-    static func ask(title: String, current: String, defaultName: String, note: String? = nil) -> String? {
-        let previous = NSWorkspace.shared.frontmostApplication
-        defer {
-            // Give keyboard focus back to the app you were using.
-            if let previous, previous != NSRunningApplication.current { previous.activate() }
-        }
-        NSApp.activate()
-        let alert = NSAlert()
-        alert.messageText = title
-        alert.informativeText = (note.map { $0 + " " } ?? "")
-            + "Up to \(NameSanitizer.maxLength) characters. Leave empty to use “\(defaultName)”."
-        let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 260, height: 24))
-        field.stringValue = current
-        field.placeholderString = defaultName
-        field.cell?.isScrollable = true
-        alert.accessoryView = field
-        alert.addButton(withTitle: "Save")
-        alert.addButton(withTitle: "Cancel")
-        alert.window.initialFirstResponder = field
-        let response = alert.runModal()
-        return response == .alertFirstButtonReturn ? field.stringValue : nil
-    }
-}
-
-/// A short message under the tiles, e.g. why a switch failed. Hides itself.
-@MainActor
-final class MessagePanel: FloatingPanel {
-    /// How long a message stays on screen.
-    static let showDuration: TimeInterval = 6
-    private let label = NSTextField(wrappingLabelWithString: "")
-    private var hide: DispatchWorkItem?
-
-    /// A panel that ignores the mouse, so it never gets in the way of a click.
-    init() {
-        super.init(size: NSSize(width: 420, height: 40))
-        ignoresMouseEvents = true
-
-        let box = PanelBoxView(cornerRadius: 8)
-        box.border = Palette.warning
-        label.font = NSFont.systemFont(ofSize: 12)
-        label.textColor = .labelColor
-        label.setAccessibilityRole(.staticText)
-        box.addSubview(label)
-        contentView = box
-    }
-
-    /// Shows `message` centred under `barFrame` (kept on its screen), announces
-    /// it to VoiceOver, and hides it after `showDuration`.
-    func show(_ message: String, below barFrame: NSRect) {
-        label.stringValue = message
-        let width: CGFloat = 420
-        label.preferredMaxLayoutWidth = width - 24
-        let height = ceil(label.intrinsicContentSize.height) + 18
-        label.frame = NSRect(x: 12, y: 9, width: width - 24, height: height - 18)
-        var x = barFrame.midX - width / 2
-        let anchor = NSPoint(x: barFrame.midX, y: barFrame.midY)
-        if let visible = NSScreen.screens.first(where: { $0.frame.contains(anchor) })?.visibleFrame {
-            x = min(max(x, visible.minX + 6), visible.maxX - width - 6)
-        }
-        setFrame(NSRect(x: x, y: barFrame.minY - height - 6, width: width, height: height), display: true)
-        orderFrontRegardless()
-        NSAccessibility.post(element: label, notification: .announcementRequested,
-                             userInfo: [.announcement: message, .priority: NSAccessibilityPriorityLevel.high.rawValue])
-
-        hide?.cancel()
-        let work = DispatchWorkItem { [weak self] in
-            MainActor.assumeIsolated { self?.orderOut(nil) }
-        }
-        hide = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + Self.showDuration, execute: work)
     }
 }

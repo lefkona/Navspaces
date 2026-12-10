@@ -12,22 +12,24 @@ public struct DisplayMemory: Equatable, Sendable {
     public struct RememberedSpace: Equatable, Sendable {
         /// The Space's name key when it was last seen on its display.
         public let key: String
-        /// macOS's id for the Space; valid until the Mac restarts.
-        public let managedID: UInt64
+        /// macOS's id for the Space; valid until the Mac restarts (macOS reuses
+        /// ids after a restart), so nil when it was saved in an earlier boot.
+        public let managedID: UInt64?
         /// The name the bar showed for it.
         public let name: String
 
-        public init(key: String, managedID: UInt64, name: String) {
+        public init(key: String, managedID: UInt64?, name: String) {
             self.key = key
             self.managedID = managedID
             self.name = name
         }
 
-        /// True when `space` is this remembered Space. The id is used within a
-        /// session; the key only when it's built from the Space's own UUID (a
-        /// display's first desktop has none, so its key depends on the display).
+        /// True when `space` is this remembered Space. The id is used within the
+        /// boot it was saved in; the key only when it's built from the Space's
+        /// own UUID (a display's first desktop has none, so its key depends on
+        /// the display).
         public func matches(_ space: Space) -> Bool {
-            space.managedID == managedID || (!space.uuid.isEmpty && space.nameKey == key)
+            managedID == space.managedID || (!space.uuid.isEmpty && space.nameKey == key)
         }
     }
 
@@ -42,13 +44,18 @@ public struct DisplayMemory: Equatable, Sendable {
         public var lastSeen: Double
         /// The Mac's built-in display (decides whether its first Space is shown).
         public var builtIn: Bool
+        /// The boot (`kern.bootsessionuuid`) its Spaces' ids were seen in; nil
+        /// when unknown, and then no id is trusted.
+        public var boot: String?
 
-        public init(identifier: String, name: String, spaces: [RememberedSpace], lastSeen: Double, builtIn: Bool = false) {
+        public init(identifier: String, name: String, spaces: [RememberedSpace], lastSeen: Double, builtIn: Bool = false,
+                    boot: String? = nil) {
             self.identifier = identifier
             self.name = name
             self.spaces = spaces
             self.lastSeen = lastSeen
             self.builtIn = builtIn
+            self.boot = boot
         }
 
         public var nameKey: String { "display:" + identifier }
@@ -60,54 +67,87 @@ public struct DisplayMemory: Equatable, Sendable {
     public static let maxSpaces = 64
     /// Longer stored strings are dropped.
     static let maxText = 256
+    /// At most this many stored entries are looked at, so a huge or hostile
+    /// preferences file can't make loading slow.
+    static let maxStoredEntries = 1024
     /// lastSeen of a connected display is refreshed at most this often, so
     /// preferences aren't rewritten on every refresh.
     static let touchInterval: Double = 3600
 
-    /// Display identifier → what's remembered about it.
+    /// Display identifier → what's remembered about it. Look one up with
+    /// `record(for:)`, which ignores case.
     public private(set) var records: [String: Record] = [:]
+
+    /// The record of a display, its identifier compared ignoring case.
+    public func record(for identifier: String) -> Record? {
+        key(for: identifier).flatMap { records[$0] }
+    }
+
+    /// The key `records` holds a display under, compared ignoring case.
+    private func key(for identifier: String) -> String? {
+        records.keys.first { Display.same($0, identifier) }
+    }
+
+    /// Whether a display is connected in `snapshot`, compared ignoring case.
+    private static func isConnected(_ identifier: String, in snapshot: Snapshot) -> Bool {
+        snapshot.displays.contains { Display.same($0.identifier, identifier) }
+    }
 
     public init() {}
 
-    /// Builds from the untrusted stored form (`stored`); anything malformed is skipped.
-    public init(stored raw: Any?) {
+    /// Builds from the untrusted stored form (`stored`); anything malformed is
+    /// skipped. Space ids saved in another boot than `boot` (the Mac's current
+    /// one) are dropped: macOS reuses them after a restart.
+    public init(stored raw: Any?, boot: String? = nil) {
         guard let dict = raw as? [String: Any] else { return }
-        for (id, value) in dict {
+        // The most recently seen displays first, so the cap keeps those (as `update` does).
+        // Only the first `maxStoredEntries` are looked at; more come only from a damaged file.
+        let candidates = dict.prefix(Self.maxStoredEntries).compactMap { id, value -> (String, [String: Any], Double)? in
+            guard let entry = value as? [String: Any],
+                  let lastSeen = (entry["lastSeen"] as? NSNumber)?.doubleValue, lastSeen.isFinite else { return nil }
+            return (id, entry, lastSeen)
+        }.sorted { ($0.2, $0.0) > ($1.2, $1.0) }
+        for (id, entry, lastSeen) in candidates {
             if records.count >= Self.maxDisplays { break }
-            guard !id.isEmpty, id.count <= Self.maxText, id != Display.combinedIdentifier,
-                  let entry = value as? [String: Any],
+            guard !id.isEmpty, id.count <= Self.maxText, id != Display.combinedIdentifier, key(for: id) == nil,
                   let name = entry["name"] as? String, name.count <= Self.maxText,
-                  let lastSeen = (entry["lastSeen"] as? NSNumber)?.doubleValue, lastSeen.isFinite,
                   let list = entry["spaces"] as? [Any] else { continue }
+            let storedBoot = (entry["boot"] as? String).flatMap { $0.count <= Self.maxText ? $0 : nil }
+            let sameBoot = boot != nil && storedBoot == boot
             let spaces = list.prefix(Self.maxSpaces).compactMap { item -> RememberedSpace? in
                 guard let s = item as? [String: Any],
                       let key = s["key"] as? String, !key.isEmpty, key.count <= Self.maxText,
-                      let spaceID = (s["id"] as? NSNumber)?.uint64Value,
                       let spaceName = s["name"] as? String, spaceName.count <= Self.maxText else { return nil }
+                let spaceID = sameBoot ? (s["id"] as? NSNumber)?.uint64Value : nil
                 return RememberedSpace(key: key, managedID: spaceID, name: NameSanitizer.sanitize(spaceName))
             }
             // Older records have no "builtIn"; they (and anything malformed) read as external.
             records[id] = Record(identifier: id, name: NameSanitizer.sanitize(name), spaces: spaces, lastSeen: lastSeen,
-                                 builtIn: entry["builtIn"] as? Bool ?? false)
+                                 builtIn: entry["builtIn"] as? Bool ?? false, boot: sameBoot ? boot : nil)
         }
     }
 
     /// The form saved to preferences.
     public var stored: [String: Any] {
         records.mapValues { record in
-            [
+            var entry: [String: Any] = [
                 "name": record.name,
                 "lastSeen": record.lastSeen,
                 "builtIn": record.builtIn,
-                "spaces": record.spaces.map { ["key": $0.key, "id": NSNumber(value: $0.managedID), "name": $0.name] as [String: Any] },
-            ] as [String: Any]
+                "spaces": record.spaces.map { space in
+                    var item: [String: Any] = ["key": space.key, "name": space.name]
+                    if let id = space.managedID { item["id"] = NSNumber(value: id) }
+                    return item
+                },
+            ]
+            if let boot = record.boot { entry["boot"] = boot }
+            return entry
         }
     }
 
     /// Remembered displays that aren't connected in `snapshot`, most recently seen first.
     public func disconnected(in snapshot: Snapshot) -> [Record] {
-        let connected = Set(snapshot.displays.map(\.identifier))
-        return records.values.filter { !connected.contains($0.identifier) }
+        records.values.filter { !Self.isConnected($0.identifier, in: snapshot) }
             .sorted { ($0.lastSeen, $0.identifier) > ($1.lastSeen, $1.identifier) }
     }
 
@@ -119,11 +159,12 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Records what each connected display holds now. Spaces that belong to a
     /// disconnected display stay with it instead of joining the display macOS
     /// moved them to. Does nothing when macOS reports one shared Space list.
+    /// `boot` (the Mac's current boot, nil when unknown) is saved with the ids.
     /// - Returns: true when something changed and should be saved.
     @discardableResult
     public mutating func update(with snapshot: Snapshot, displayName: (Display) -> String,
                                 spaceName: (Space) -> String, isBuiltIn: (Display) -> Bool = { _ in false },
-                                now: Double) -> Bool {
+                                now: Double, boot: String? = nil) -> Bool {
         guard !snapshot.isEmpty, !snapshot.displays.contains(where: \.spansAllDisplays) else { return false }
         let ghosts = disconnected(in: snapshot)
         var changed = false
@@ -133,16 +174,18 @@ public struct DisplayMemory: Equatable, Sendable {
                 RememberedSpace(key: $0.nameKey, managedID: $0.managedID, name: NameSanitizer.sanitize(spaceName($0)))
             }
             let name = NameSanitizer.sanitize(displayName(display))
-            var record = records[display.identifier]
-                ?? Record(identifier: display.identifier, name: name, spaces: [], lastSeen: 0)
+            let key = key(for: display.identifier) ?? display.identifier
+            var record = records[key] ?? Record(identifier: display.identifier, name: name, spaces: [], lastSeen: 0)
             let stale = now - record.lastSeen >= Self.touchInterval
             let builtIn = isBuiltIn(display)
-            if record.name != name || record.spaces != spaces || record.builtIn != builtIn || stale {
+            if record.name != name || record.spaces != spaces || record.builtIn != builtIn || record.boot != boot
+                || stale {
                 record.name = name
                 record.spaces = spaces
                 record.builtIn = builtIn
+                record.boot = boot
                 record.lastSeen = now
-                records[display.identifier] = record
+                records[key] = record
                 changed = true
             }
         }
@@ -160,10 +203,10 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Returns false if the display is connected or unknown, or the Space isn't in its group.
     @discardableResult
     public mutating func removeSpace(_ space: RememberedSpace, from identifier: String, snapshot: Snapshot) -> Bool {
-        guard var record = records[identifier], !snapshot.displays.contains(where: { $0.identifier == identifier }),
+        guard let key = key(for: identifier), var record = records[key], !Self.isConnected(identifier, in: snapshot),
               let index = record.spaces.firstIndex(of: space) else { return false }
         record.spaces.remove(at: index)
-        records[identifier] = record
+        records[key] = record
         return true
     }
 
@@ -173,10 +216,10 @@ public struct DisplayMemory: Equatable, Sendable {
     @discardableResult
     public mutating func insertSpace(_ space: RememberedSpace, at index: Int, into identifier: String,
                                      snapshot: Snapshot) -> Bool {
-        guard var record = records[identifier], !snapshot.displays.contains(where: { $0.identifier == identifier }),
+        guard let key = key(for: identifier), var record = records[key], !Self.isConnected(identifier, in: snapshot),
               !record.spaces.contains(space), record.spaces.count < Self.maxSpaces else { return false }
         record.spaces.insert(space, at: min(max(index, 0), record.spaces.count))
-        records[identifier] = record
+        records[key] = record
         return true
     }
 
@@ -184,8 +227,8 @@ public struct DisplayMemory: Equatable, Sendable {
     /// false if the display is connected or already remembered, or memory is full.
     @discardableResult
     public mutating func restore(_ record: Record, snapshot: Snapshot) -> Bool {
-        guard records[record.identifier] == nil, records.count < Self.maxDisplays,
-              !snapshot.displays.contains(where: { $0.identifier == record.identifier }) else { return false }
+        guard key(for: record.identifier) == nil, records.count < Self.maxDisplays,
+              !Self.isConnected(record.identifier, in: snapshot) else { return false }
         records[record.identifier] = record
         return true
     }
@@ -193,10 +236,8 @@ public struct DisplayMemory: Equatable, Sendable {
     /// Forgets a display that isn't connected. Returns false if it's connected or unknown.
     @discardableResult
     public mutating func forget(_ identifier: String, snapshot: Snapshot) -> Bool {
-        guard records[identifier] != nil, !snapshot.displays.contains(where: { $0.identifier == identifier }) else {
-            return false
-        }
-        records[identifier] = nil
+        guard let key = key(for: identifier), !Self.isConnected(identifier, in: snapshot) else { return false }
+        records[key] = nil
         return true
     }
 }

@@ -145,8 +145,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         return item
     }
 
+    /// Menu › Refresh now: reads the Space list again.
     @objc private func refreshNow() { bar.refreshNow() }
+    /// Menu › Manage displays and spaces.
     @objc private func showManageWindow() { manageWindow.show() }
+    /// Menu › Help › User manual.
     @objc private func showManual() { manualWindow.show() }
 
     /// The version from Info.plist ("dev" when run outside the app bundle).
@@ -166,44 +169,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NSApp.activate()
         if alert.runModal() == .alertSecondButtonReturn { manualWindow.show() }
     }
+
+    /// Menu › Quit Navspaces.
     @objc private func quit() { NSApp.terminate(nil) }
 
     // MARK: Setup check
 
-    /// One line of the setup check.
-    struct Check {
-        let ok: Bool
-        let title: String
-        let detail: String
-    }
-
-    /// The four setup checks, worked out now.
-    private func checks() -> [Check] {
-        let snapshot = monitor.snapshot
-        let hotkeys = HotkeyReader.read()
-        let desktops = min(snapshot.desktopCount, HotkeyID.desktopRange.count)
-        let off = hotkeys.desktopsWithoutConfirmedShortcut(count: desktops)
-        let permission = KeyPoster.hasPermission
-        let readable = !snapshot.isEmpty
-        let spans = snapshot.displays.first?.spansAllDisplays ?? false
-        let ago = monitor.lastRead.map { Int(Date().timeIntervalSince($0)) } ?? -1
-
-        return [
-            Check(ok: permission, title: "Accessibility permission",
-                  detail: permission ? "Granted. Used only to press the Switch to Desktop shortcuts."
-                                     : "Not granted. Needed only to press the Switch to Desktop shortcuts. System Settings › Privacy & Security › Accessibility."),
-            Check(ok: off.isEmpty, title: "Switch to Desktop shortcuts",
-                  detail: off.isEmpty ? "On for all \(desktops) desktops."
-                                      : "Not confirmed on for desktop \(off.map(String.init).joined(separator: ", ")). \(SwitchPlanner.shortcutSettings)."),
-            Check(ok: true, title: "Displays have separate Spaces",
-                  detail: spans ? "Off. One shared set of Spaces for all displays." : "On. Each display shows its own Spaces."),
-            Check(ok: readable, title: "Reading the Space list",
-                  detail: readable ? "Working. Last read \(max(ago, 0)) s ago." : "Not working. macOS returned no Spaces."),
-        ]
+    /// The setup checks, worked out now from what macOS reports.
+    private func checks() -> [SetupCheck] {
+        SetupCheck.all(permission: KeyPoster.hasPermission, hotkeys: HotkeyReader.read(), snapshot: monitor.snapshot,
+                       secondsSinceRead: monitor.lastRead.map { Int((ContinuousClock.now - $0).components.seconds) })
     }
 
     /// The checks that need fixing (any of them shows the amber "!").
-    private func setupIssues() -> [Check] { checks().filter { !$0.ok } }
+    private func setupIssues() -> [SetupCheck] { checks().filter { !$0.ok } }
 
     /// Shows the setup check with buttons to the two System Settings panes that fix it.
     @objc private func showSetupCheck() {
@@ -224,6 +203,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         default:
             break
         }
-        bar.redraw()
+        // Read again, so the amber "!" reflects what the user may have just fixed.
+        bar.refreshNow()
     }
 }

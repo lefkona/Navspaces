@@ -66,7 +66,7 @@ public struct DisplayOverview: Equatable, Sendable {
     /// so the ghost's live Space must already be on that display: macOS gives
     /// apps no way to move a Space to another display.
     public static func canMove(_ ghost: Row, to identifier: String) -> Bool {
-        ghost.remembered != nil && ghost.onDisplay == identifier
+        ghost.remembered != nil && ghost.onDisplay.map { Display.same($0, identifier) } == true
     }
 
     /// - Parameters:
