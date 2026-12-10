@@ -34,7 +34,7 @@ When you hover over a tile, it shows its Space's name: in the apps column (F10),
 
 ### F7. Clicking a Space makes macOS go to it
 
-One click on a logical space switches every display that has a Space in it. The displays switch one after another, and the clicked display goes last so that it keeps the focus. An Option-click switches only the display whose menu bar was clicked. The app verifies each switch. If a Switch to Desktop press fails, the app presses it once more while the other displays still switch (a step with Control-arrow isn't repeated, since a second press would step again), and then it names the display and says exactly why the switch failed (for example a missing permission or a shortcut that is turned off).
+One click on a logical space switches every display that has a Space in it. The displays switch one after another, and the clicked display goes last so that it keeps the focus. An Option-click switches only the display whose menu bar was clicked. The app verifies each switch. If a Switch to Desktop press fails, the app presses it once more while the other displays still switch (a step with Control-arrow isn't repeated, since a second press would step again), and then it names the display and says exactly why the switch failed (for example a missing permission or a shortcut that is turned off). The app presses only shortcuts that the keyboard settings confirm on; one the settings don't mention counts as off and is never pressed, since its keystroke would land in the app in front.
 
 ### F8. The current Space is highlighted
 

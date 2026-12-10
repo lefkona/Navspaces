@@ -10,6 +10,15 @@ final class SwitchPlannerTests: XCTestCase {
         ["enabled": NSNumber(value: enabled), "value": ["parameters": [NSNumber(value: 65535), NSNumber(value: key), NSNumber(value: mods)], "type": "standard"] as [String: Any]]
     }
 
+    /// "Move left/right a space" confirmed on (Control-Left/Right).
+    var stepsOn: [String: Any] {
+        ["79": entry(enabled: true, key: 123, mods: 8650752), "81": entry(enabled: true, key: 124, mods: 8650752)]
+    }
+
+    func hotkeys(_ entries: [String: Any], withSteps: Bool) -> HotkeyTable {
+        hotkeys(withSteps ? entries.merging(stepsOn) { a, _ in a } : entries)
+    }
+
     func testAlreadyThere() {
         XCTAssertEqual(SwitchPlanner.plan(to: 3, in: snap, hotkeys: .defaults, pointerDisplay: nil), .alreadyThere)
     }
@@ -26,9 +35,26 @@ final class SwitchPlannerTests: XCTestCase {
                        .pressHotkey(id: 121, combo: KeyCombo(keyCode: 21, modifiers: KeyCombo.control), desktop: 4))
     }
 
-    func testUnknownSettingFallsBackToAppleDefaultKey() {
+    func testShortcutNotMentionedInSettingsIsNeverPressed() {
+        // Security first: a shortcut the settings don't confirm on may be off,
+        // and then its keystroke would land in the app in front.
         XCTAssertEqual(SwitchPlanner.plan(to: 1, in: snap, hotkeys: .defaults, pointerDisplay: nil),
-                       .pressHotkey(id: 118, combo: KeyCombo(keyCode: 18, modifiers: KeyCombo.control), desktop: 1))
+                       .unavailable(.shortcutOff(desktop: 1)))
+        XCTAssertEqual(SwitchPlanner.plan(to: 1, in: snap, hotkeys: .defaults, pointerDisplay: "AAAA-1111"),
+                       .unavailable(.shortcutOff(desktop: 1)), "the step shortcuts aren't confirmed either")
+        XCTAssertEqual(SwitchPlanner.plan(to: 1, in: snap, hotkeys: hotkeys([:], withSteps: true), pointerDisplay: "AAAA-1111"),
+                       .step(id: 79, combo: KeyCombo(keyCode: 123, modifiers: KeyCombo.control | KeyCombo.function), count: 2))
+    }
+
+    func testShortcutOnWithoutAKeyIsNotPressed() {
+        let table = hotkeys(["118": ["enabled": NSNumber(value: true)] as [String: Any]])
+        XCTAssertEqual(SwitchPlanner.plan(to: 1, in: snap, hotkeys: table, pointerDisplay: "BBBB-2222"),
+                       .unavailable(.noShortcut(desktop: 1)))
+    }
+
+    func testStepShortcutsNotMentionedInSettingsAreNeverPressed() {
+        XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "AAAA-1111"),
+                       .unavailable(.stepShortcutOff))
     }
 
     func testShortcutOffElsewhereReportsShortcut() {
@@ -38,7 +64,7 @@ final class SwitchPlannerTests: XCTestCase {
     }
 
     func testShortcutOffOnPointerDisplayStepsInstead() {
-        let table = hotkeys(["118": entry(enabled: false, key: 18, mods: 262144)])
+        let table = hotkeys(["118": entry(enabled: false, key: 18, mods: 262144)], withSteps: true)
         // Current is index 2 (space 3); target space 1 is index 0 → two steps left.
         XCTAssertEqual(SwitchPlanner.plan(to: 1, in: snap, hotkeys: table, pointerDisplay: "AAAA-1111"),
                        .step(id: 79, combo: KeyCombo(keyCode: 123, modifiers: KeyCombo.control | KeyCombo.function), count: 2))
@@ -62,13 +88,13 @@ final class SwitchPlannerTests: XCTestCase {
     func testFullScreenNeedsPointerDisplay() {
         XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "BBBB-2222"),
                        .unavailable(.notOnPointerDisplay))
-        XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "AAAA-1111"),
+        XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: hotkeys([:], withSteps: true), pointerDisplay: "AAAA-1111"),
                        .step(id: 81, combo: KeyCombo(keyCode: 124, modifiers: KeyCombo.control | KeyCombo.function), count: 1))
     }
 
     func testPointerDisplayMatchesIgnoringCase() {
         // NSScreen and the Space list may spell the same display UUID differently.
-        XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: .defaults, pointerDisplay: "aaaa-1111"),
+        XCTAssertEqual(SwitchPlanner.plan(to: 9, in: snap, hotkeys: hotkeys([:], withSteps: true), pointerDisplay: "aaaa-1111"),
                        .step(id: 81, combo: KeyCombo(keyCode: 124, modifiers: KeyCombo.control | KeyCombo.function), count: 1))
     }
 
@@ -88,7 +114,8 @@ final class SwitchPlannerTests: XCTestCase {
         let big = SnapshotParser.parse([Fixtures.display("A", current: 1, spaces: spaces)])
         XCTAssertEqual(SwitchPlanner.plan(to: 17, in: big, hotkeys: .defaults, pointerDisplay: "B"),
                        .unavailable(.noShortcut(desktop: 17)))
-        if case .step(_, _, let count) = SwitchPlanner.plan(to: 17, in: big, hotkeys: .defaults, pointerDisplay: "A") {
+        if case .step(_, _, let count) = SwitchPlanner.plan(to: 17, in: big, hotkeys: hotkeys([:], withSteps: true),
+                                                            pointerDisplay: "A") {
             XCTAssertEqual(count, 16)
         } else {
             XCTFail("expected stepping on the pointer display")
@@ -137,6 +164,7 @@ final class SwitchPlannerTests: XCTestCase {
         XCTAssertNil(SwitchPlanner.refocusPlan(on: 3, in: snap, hotkeys: .defaults), "focus unknown")
         let off = hotkeys(["120": entry(enabled: false, key: 20, mods: 262144)])
         XCTAssertNil(SwitchPlanner.refocusPlan(on: 3, in: focusedB, hotkeys: off), "shortcut off")
+        XCTAssertNil(SwitchPlanner.refocusPlan(on: 3, in: focusedB, hotkeys: .defaults), "shortcut not confirmed on")
     }
 
     func testFocusStaysOnClickedDisplayEvenWithoutACell() {

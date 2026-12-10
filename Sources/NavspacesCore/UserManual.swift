@@ -138,7 +138,7 @@ The tile gets a thick ring. When it has had the ring for a moment, the display y
 
 Only that display switches. A tile whose logical space has no Space on that display doesn't react.
 
-Navspaces never moves windows itself: you hold the window, and Navspaces only presses the desktop's Switch to Desktop shortcut. If that shortcut is off, the tile gets a red ring and a message says which one to turn on.
+Navspaces never moves windows itself: you hold the window, and Navspaces only presses the desktop's Switch to Desktop shortcut. If that shortcut isn't turned on, the tile gets a red ring and a message says which one to turn on.
 
 ## Manage displays and spaces
 
@@ -207,6 +207,8 @@ The menu is deliberately short. **Manage displays and spaces** comes first, on i
 This last section sums up what Navspaces will never do, and the limits that macOS sets on what it can do.
 
 Navspaces has no network access, runs no scripts and needs no permission other than Accessibility. It writes only its own preferences.
+
+Navspaces presses only the Mission Control shortcuts that your keyboard settings show as turned on. A shortcut you never turned on counts as off: Navspaces doesn't press it, the Setup check lists it, and a click on its tile says which one to turn on.
 
 Desktops 1 to 16 switch with one shortcut each. macOS has no shortcut beyond 16, so those desktops, like a full-screen app's Space, are reached step by step, and only on the display under the pointer.
 

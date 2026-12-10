@@ -40,7 +40,7 @@ With the assets and the attack surface known, this section goes through the thre
 
 **T2. A tampered binary**, from a swapped build or a compromised CI. The defence starts with building only from source you can read. GitHub Actions are pinned to full commit SHAs, and the SHA-256 of each build is published and printed in the CI log; releases also carry a build provenance attestation. Building from source on your own Mac remains the strongest option. Finally, macOS TCC ties the Accessibility grant to the code signature, so a swapped binary loses the permission.
 
-**T3. Keystroke abuse**, in which the app is made to type something other than a Space shortcut. `KeyPoster` can only post key codes that come from your own Mission Control shortcut settings (IDs 79, 81 and 118–133) or from Apple's documented defaults, and it rejects anything else. Only one switch runs at a time, clicks during a switch are ignored, and a switch presses at most 32 keys.
+**T3. Keystroke abuse**, in which the app is made to type something other than a Space shortcut. `KeyPoster` can only post key codes that come from your own Mission Control shortcut settings (IDs 79, 81 and 118–133), and only for shortcuts those settings confirm on; one they don't mention is never pressed. It rejects anything else. Only one switch runs at a time, clicks during a switch are ignored, and a switch presses at most 32 keys.
 
 **T4. Malicious names**, such as very long names, control characters, right-to-left override spoofing or format strings. `NameSanitizer.sanitize` strips control characters, Unicode bidi overrides and isolates (U+202A–U+202E, U+2066–U+2069) and zero-width characters. It then collapses whitespace, trims the name and cuts it to 24 characters, counted by grapheme (2 for Tile displayed). Names are only ever displayed as plain text and never interpreted. This is unit-tested.
 
@@ -107,7 +107,7 @@ The manual tests run on a real Mac with macOS 26 or 27 and take about 20 minutes
 | P6 | **Corrupt preferences:** `defaults write io.github.lefkona.Navspaces spaceNames -string garbage` (and the same for `tileLabels` and `tileOrder`), also an array of 10,000 items, then relaunch | App starts with defaults, no crash |
 | P7 | **Keystroke scope:** with TextEdit focused, click tiles quickly 20 times | Only Space switches happen; no characters typed into TextEdit |
 | P8 | **Permission revoked mid-run:** remove Accessibility while running, click a tile | No crash; amber **!** and clear message |
-| P9 | **Shortcut off:** turn off "Switch to Desktop 3", click tile 3 | Message names the shortcut to turn on; nothing else pressed |
+| P9 | **Shortcut off:** turn off "Switch to Desktop 3" (or, on a fresh account, never turn it on), click tile 3 | Message names the shortcut to turn on; nothing else pressed |
 | P10 | **Display hot-plug and sleep/wake:** unplug/replug the external display, sleep/wake | Tile groups match the connected displays within about a second, names kept |
 | P11 | **Data loss check:** before/after a session of switching, compare window counts per app (`Window` menu) | Nothing closed, nothing missing |
 | P12 | **Persistence check:** `sfltool dumpbtm \| grep -i spaces` after enabling/disabling Launch at login | Only the app itself is registered; nothing left after disabling |
